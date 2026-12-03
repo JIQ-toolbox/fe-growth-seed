@@ -10,7 +10,26 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="成长种子">
+<link rel="manifest" href="manifest.webmanifest">
 <title>成长种子 · 万缕千丝</title>
+<script>
+  // 任何脚本错误都直接显示在页面上，避免只看到一片空白。
+  window.addEventListener('error', function (event) {
+    if (!event.message) return; // 图片等资源加载失败不算脚本错误
+    try {
+      var box = document.getElementById('boot-error');
+      if (!box) {
+        box = document.createElement('div');
+        box.id = 'boot-error';
+        box.style.cssText = 'position:fixed;left:0;right:0;bottom:0;z-index:9999;background:#8f2f2f;color:#fff;' +
+          'font:12px/1.5 monospace;padding:10px 12px;max-height:45vh;overflow:auto;white-space:pre-wrap';
+        (document.body || document.documentElement).appendChild(box);
+      }
+      box.textContent = '脚本错误：' + (event.message || '未知') +
+        '\n位置：' + (event.filename || '') + ':' + (event.lineno || 0) + ':' + (event.colno || 0);
+    } catch (e) { /* 忽略 */ }
+  }, true);
+</script>
 <style>
 :root {
   --navy: #1b2f4a;
@@ -54,7 +73,7 @@ body {
   padding: calc(10px + env(safe-area-inset-top)) 16px 12px;
   border-bottom: 2px solid var(--gold);
 }
-.brand { display: flex; align-items: center; gap: 10px; max-width: 760px; margin: 0 auto; }
+.brand { display: flex; align-items: center; gap: 10px; max-width: 1080px; margin: 0 auto; }
 .brand svg { width: 26px; height: 32px; flex: none; color: var(--gold-soft); }
 .brand h1 { font-size: 17px; margin: 0; font-weight: 700; letter-spacing: .06em; font-family: "Songti SC", "Noto Serif SC", serif; }
 .brand p { margin: 1px 0 0; font-size: 11px; color: #cfc4a8; letter-spacing: .08em; }
@@ -90,7 +109,7 @@ body {
   background: var(--gold); border-radius: 2px 2px 0 0;
 }
 
-main { max-width: 760px; margin: 0 auto; padding: 12px 12px 0; }
+main { max-width: 1080px; margin: 0 auto; padding: 12px 12px 0; }
 
 /* ---------- cards ---------- */
 .card {
@@ -180,6 +199,7 @@ button.ghost {
   border: 1px solid var(--line); background: var(--surface); color: var(--navy);
   padding: 0 14px; font-size: 13.5px;
 }
+button.ghost[disabled] { opacity: .45; }
 button.small { border: 1px solid var(--line); background: var(--surface); color: var(--navy); padding: 0 10px; min-height: 34px; font-size: 12.5px; }
 button.link {
   border: 0; background: none; color: var(--gold-ink); font: inherit; font-size: 12.5px;
@@ -206,6 +226,10 @@ button.link {
 
 /* ---------- records ---------- */
 .table-scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; margin: 0 -4px; padding: 0 4px; }
+.forecast-scroll { max-height: 62vh; overflow: auto; }
+table.forecast thead th { position: sticky; top: 0; z-index: 5; }
+table.forecast thead th.pin { z-index: 8; }
+table.forecast thead th.lv { z-index: 8; }
 table.records { border-collapse: separate; border-spacing: 3px; margin: 0 auto; }
 table.records th {
   font-size: 11px; font-weight: 500; color: var(--muted); padding: 2px 0 3px; min-width: 30px;
@@ -215,13 +239,13 @@ table.records th.lv, table.records td.lv { min-width: 44px; }
 table.records td { padding: 0; text-align: center; }
 table.records td.lv { font-size: 11.5px; color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; padding-right: 2px; }
 .cell {
-  width: 30px; height: 34px; border-radius: 7px; border: 1px solid var(--line);
-  background: #fffef9; font: inherit; font-size: 14px; color: var(--muted); cursor: pointer;
+  width: 30px; height: 34px; border-radius: 8px; border: 1px solid rgba(27,47,74,.14);
+  background: #fffef9; font: inherit; font-size: 14px; color: #24272e; cursor: pointer;
   display: flex; align-items: center; justify-content: center; padding: 0; margin: 0 auto;
 }
-.cell.g1 { background: var(--gold); border-color: var(--gold); color: #2a2408; font-weight: 700; }
-.cell.g2 { background: var(--navy); border-color: var(--navy); color: var(--navy-ink); font-weight: 700; }
-.cell.unknown { border-style: dashed; background: var(--paper-2); color: var(--gold-ink); font-weight: 700; }
+.cell.g1 { border-color: #b8912f; box-shadow: inset 0 0 0 1px rgba(184,145,47,.75), inset 0 1px 0 rgba(255,255,255,.75); color: #24272e; font-weight: 700; }
+.cell.g2 { border-color: #7a5a18; box-shadow: inset 0 0 0 2px rgba(122,90,24,.8), inset 0 1px 0 rgba(255,255,255,.75); color: #24272e; font-weight: 700; }
+.cell.unknown { border-style: dashed; color: #24272e; font-weight: 700; }
 .cell:active { transform: scale(.94); }
 td.corner button {
   width: 26px; height: 34px; border: 0; background: none; color: #b0a892; font-size: 16px; cursor: pointer;
@@ -264,11 +288,17 @@ td.corner button {
 table.forecast { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
 table.forecast th, table.forecast td { padding: 5px 4px; text-align: center; font-size: 12px; white-space: nowrap; border-bottom: 1px solid rgba(216, 208, 189, .55); }
 table.forecast thead th {
-  position: sticky; top: 44px; z-index: 5; background: var(--paper-2); color: var(--navy);
+  background: var(--paper-2); color: var(--navy);
   font-weight: 600; font-size: 11px; border-bottom: 1px solid var(--line);
 }
-table.forecast td.lv, table.forecast th.lv { position: sticky; left: 0; background: var(--surface); z-index: 4; font-size: 11.5px; color: var(--muted); }
+table.forecast td.lv, table.forecast th.lv {
+  position: sticky; left: 34px; background: var(--surface); z-index: 4;
+  font-size: 11.5px; color: var(--muted);
+  width: 66px; min-width: 66px; max-width: 66px; white-space: nowrap; overflow: hidden;
+}
 table.forecast thead th.lv { background: var(--paper-2); z-index: 6; }
+table.forecast tr.exam-row { background: repeating-linear-gradient(45deg, rgba(27,47,74,.07) 0 7px, rgba(27,47,74,.02) 7px 14px); }
+table.forecast tr.exam-row td.lv { color: var(--gold-ink); font-weight: 700; }
 table.forecast .up { color: var(--navy); font-weight: 700; }
 table.forecast .up2 { color: var(--gold-ink); font-weight: 700; }
 table.forecast td.zero { color: #c9c3b4; }
@@ -276,6 +306,100 @@ table.forecast td.total { color: var(--gold-ink); font-weight: 600; }
 table.forecast tr:nth-child(even) td { background: rgba(239, 232, 216, .28); }
 table.forecast tr:nth-child(even) td.lv { background: #fbf8f0; }
 table.forecast .seedcell { font-family: ui-monospace, Menlo, monospace; font-size: 10.5px; color: var(--muted); }
+
+/* ---------- 推演设置 ---------- */
+.sep { border: 0; border-top: 1px solid var(--line); margin: 12px 0; }
+.plan-list { margin-top: 8px; }
+.plan-item {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  font-size: 12px; color: var(--navy); padding: 5px 0; border-top: 1px dashed var(--line);
+}
+.plan-item .icon-btn { width: 30px; height: 30px; font-size: 12px; }
+
+/* 每行的职业/坐骑选择、推演表里的设置按钮 */
+select.mini {
+  width: 86px; min-height: 30px; font-size: 11px; padding: 2px 16px 2px 4px;
+  border-radius: 6px; background-position: right 5px center;
+}
+td.cfgcell { padding: 0 2px; }
+.cfgbtn {
+  border: 1px solid var(--line); background: var(--surface); color: var(--navy);
+  font: inherit; font-size: 10.5px; padding: 3px 6px; border-radius: 6px;
+  max-width: 92px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer;
+}
+tr.now-row td { background: rgba(201, 162, 39, .16); }
+
+/* ---------- 推演表（对齐网站 2 的样式） ---------- */
+table.forecast th.pin, table.forecast td.pin {
+  position: sticky; left: 0; z-index: 4; width: 34px; padding: 2px; background: var(--surface);
+}
+table.forecast th.lv, table.forecast td.lv { position: sticky; left: 34px; z-index: 4; background: var(--surface); }
+table.forecast thead th { background: var(--paper-2); }
+table.forecast thead th.pin, table.forecast thead th.lv { z-index: 6; }
+.pinbtn { border: 0; background: none; font-size: 15px; opacity: .3; padding: 0; }
+.pinbtn.on { opacity: 1; }
+.switchbtn {
+  display: inline-flex; align-items: center; gap: 5px; border: 0; border-radius: 999px;
+  background: #dfe2e6; color: #4a5361; font: inherit; font-size: 10.5px; padding: 3px 10px 3px 3px;
+  min-width: 86px; height: 30px; justify-content: center;
+  box-shadow: inset 0 1px 2px rgba(0,0,0,.12);
+}
+.switchbtn i {
+  width: 24px; height: 24px; border-radius: 50%; background: #fff; flex: none;
+  box-shadow: 0 1px 3px rgba(0,0,0,.28);
+}
+.switchbtn.on {
+  background: linear-gradient(180deg, #3d92df, #2b7fd4); color: #fff;
+  flex-direction: row-reverse; padding: 3px 3px 3px 10px;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.25), 0 1px 2px rgba(0,0,0,.15);
+}
+.jobpill, .ridepill {
+  border: 0; border-radius: 7px; color: #fff; font: inherit; font-size: 10.5px; font-weight: 600;
+  padding: 6px 9px; max-width: 92px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.28), 0 1px 2px rgba(0,0,0,.18);
+}
+.jobpill { background: linear-gradient(180deg, #43a05a, #2f7a45); }
+.ridepill { background: linear-gradient(180deg, #4a9fe0, #2f6fb2); }
+.miniinput { width: 34px; min-height: 26px; font-size: 11px; padding: 1px; text-align: center; border-radius: 6px; }
+
+/* 加点泡泡：每个属性一种颜色，带高光与描边 */
+table.forecast td.stat {
+  border-radius: 9px; min-width: 32px; height: 28px; padding: 4px 3px;
+  border: 1px solid rgba(27, 47, 74, .07);
+  background: #fbf7ec; color: #b9b1a0; font-weight: 700; font-size: 11px;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.85);
+}
+table.forecast td.stat.got {
+  background-image: linear-gradient(180deg, rgba(255,255,255,.92), rgba(255,255,255,.28) 44%, rgba(255,255,255,0) 58%) !important;
+  color: #25303c; text-shadow: 0 1px 0 rgba(255,255,255,.7);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.9), 0 1px 2px rgba(27,47,74,.08);
+}
+.st-0 { --stc: #f8dfe7; }
+.st-1 { --stc: #f7e2c8; }
+.st-2 { --stc: #e8dcf6; }
+.st-3 { --stc: #dff2e3; }
+.st-4 { --stc: #dbf0f7; }
+.st-5 { --stc: #dfe8fa; }
+.st-6 { --stc: #e9e2fa; }
+.st-7 { --stc: #faf2cc; }
+.st-8 { --stc: #f7dff0; }
+table.forecast td.stat.got { background: var(--stc, #f3efe4) !important; }
+table.forecast thead th.st-0, table.forecast thead th.st-1, table.forecast thead th.st-2,
+table.forecast thead th.st-3, table.forecast thead th.st-4, table.forecast thead th.st-5,
+table.forecast thead th.st-6, table.forecast thead th.st-7, table.forecast thead th.st-8 {
+  color: #3a4450;
+}
+table.forecast tr.exam-row td { background: #f2ede1 !important; color: #8a8474; }
+table.forecast tr.exam-row td.stat {
+  background: var(--stc, #f3efe4) !important;
+  color: #6f6a5d; border-color: rgba(27,47,74,.06);
+  border-radius: 9px !important; opacity: .55;
+}
+.guard, .judge { font-size: 10px; white-space: nowrap; color: #5d6572; }
+.judge .link {
+  display: inline-block; margin-left: 3px; padding: 2px 7px; border-radius: 999px;
+  background: linear-gradient(180deg, #4a9fe0, #2f6fb2); color: #fff; text-decoration: none; font-size: 9.5px;
+}
 
 /* ---------- saves ---------- */
 .save-item { display: flex; align-items: center; gap: 10px; padding: 10px 0; border-top: 1px dashed var(--line); }
@@ -309,11 +433,77 @@ footer p { margin: 3px 0; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 
+/* ---------- 职业 / 坐骑 选择器 ---------- */
+.field-label { font-size: 11.5px; color: var(--muted); margin: 12px 0 6px 2px; }
+.jobpick, .ridepick { max-height: 34vh; overflow-y: auto; border: 1px solid var(--line); border-radius: 8px; padding: 6px; background: #fffef9; }
+.jobtier { font-size: 11px; color: var(--gold-ink); margin: 6px 2px 4px; letter-spacing: .05em; }
+.jobgrid { display: flex; flex-wrap: wrap; gap: 5px; }
+.jobchip, .ridechip {
+  display: inline-flex; align-items: center; gap: 4px;
+  border: 1px solid var(--line); background: var(--surface); color: var(--navy);
+  border-radius: 999px; padding: 5px 10px; font: inherit; font-size: 12px; cursor: pointer;
+}
+.jobchip img { width: 16px; height: 16px; object-fit: contain; }
+.jobchip.on, .ridechip.on { background: var(--navy); color: var(--navy-ink); border-color: var(--navy); }
+.note-line { font-size: 12px; color: var(--muted); padding: 8px 4px; }
+
+/* ---------- 小泡泡风格的推演表 ---------- */
+table.forecast { border-collapse: separate; border-spacing: 3px 3px; }
+table.forecast th, table.forecast td { border-bottom: 0; border-radius: 8px; padding: 5px 4px; }
+table.forecast thead th { border-radius: 8px; }
+table.forecast td.stat { border-radius: 999px; min-width: 30px; padding: 5px 3px; }
+table.forecast td.stat.got { box-shadow: inset 0 0 0 1px rgba(27, 47, 74, .10); }
+table.forecast tr:nth-child(even) td { background: transparent; }
+table.forecast tr:nth-child(even) td.lv { background: var(--surface); }
+table.forecast tr.exam-row td { border-radius: 8px; }
+table.forecast tr.exam-row td.stat { border-radius: 9px; }
+table.forecast tr.now-row td { background: rgba(201,162,39,.16); }
+table.forecast td.jobcell, table.forecast td.ridecell { padding: 2px; }
+table.forecast td.guard, table.forecast td.judge { font-size: 10px; color: var(--muted); }
+
+/* 职业档次配色 */
+.jobpill.tier-0 { background: linear-gradient(180deg, #8d9a86, #6f7d69); }
+.jobpill.tier-1 { background: linear-gradient(180deg, #4aa564, #2f7a45); }
+.jobpill.tier-2 { background: linear-gradient(180deg, #3f9f96, #2b7169); }
+.jobpill.tier-3 { background: linear-gradient(180deg, #4a8fd0, #2f6198); }
+.jobpill.tier-4 { background: linear-gradient(180deg, #6a7fd0, #46559a); }
+.jobpill.tier-5 { background: linear-gradient(180deg, #a97f34, #7c5a1d); }
+select.mini.tier-0 { background-color: #eef1ea; }
+select.mini.tier-1 { background-color: #e7f5eb; }
+select.mini.tier-2 { background-color: #e4f4f2; }
+select.mini.tier-3 { background-color: #e6eefa; }
+select.mini.tier-4 { background-color: #e9ecfb; }
+select.mini.tier-5 { background-color: #f7efdc; }
+
+/* 第一步记录格也用小泡泡 */
+table.records .cell { border-radius: 9px; box-shadow: inset 0 1px 0 rgba(255,255,255,.8); }
+table.records .cell.g1 { background-image: linear-gradient(180deg, rgba(255,255,255,.9), rgba(255,255,255,.2) 55%); }
+table.records .cell.g2 { background-image: linear-gradient(180deg, rgba(255,255,255,.25), rgba(0,0,0,.05)); }
+table.records td.stat0 .cell { background-color: #f8dfe7; }
+table.records td.stat1 .cell { background-color: #f7e2c8; }
+table.records td.stat2 .cell { background-color: #e8dcf6; }
+table.records td.stat3 .cell { background-color: #dff2e3; }
+table.records td.stat4 .cell { background-color: #dbf0f7; }
+table.records td.stat5 .cell { background-color: #dfe8fa; }
+table.records td.stat6 .cell { background-color: #e9e2fa; }
+table.records td.stat7 .cell { background-color: #faf2cc; }
+table.records td.stat8 .cell { background-color: #f7dff0; }
+table.records td.stat0 .cell.unknown, table.records td.stat1 .cell.unknown { background-color: #f3efe4; }
+
 </style>
 </head>
 <body>
-<div id="app"></div>
-<noscript><p style="padding:24px;text-align:center">需要启用 JavaScript 才能使用。</p></noscript>
+<div id="app">
+  <div style="max-width:520px;margin:64px auto;padding:0 22px;font:15px/1.7 -apple-system,'PingFang SC',sans-serif;color:#24272e;text-align:center">
+    <p style="font-size:17px;color:#1b2f4a;font-weight:600;margin:0 0 10px">正在加载界面……</p>
+    <p style="color:#6d6f76;font-size:13.5px;margin:0">
+      如果这句话一直停留，说明当前打开方式<strong>没有运行 JavaScript</strong>。<br>
+      例如 iOS「文件」App 的快速预览就只显示静态内容，不会执行脚本。<br>
+      请改用 Safari 打开托管地址，或使用支持脚本的浏览器 / 文档 App。
+    </p>
+  </div>
+</div>
+<noscript><p style="padding:16px;text-align:center;color:#8f2f2f">当前环境禁用了 JavaScript，无法使用。</p></noscript>
 
 <script type="text/plain" id="engineSrc">
 ﻿/* Offline growth-seed engine: PRNG + level/exam model + brute-force seed search.
@@ -670,7 +860,7 @@ window.FEGAssets = {"portraits":{"PID_カイ":"data:image/webp;base64,UklGRnwTAA
   try {
     (0, eval)(document.getElementById('engineSrc').textContent);
   } catch (err) {
-    document.getElementById('app').innerHTML = '<p style="padding:24px;text-align:center">引擎加载失败：' + err.message + '</p>';
+    document.getElementById('app').innerHTML = '<p style="padding:24px;text-align:center;color:#8f2f2f">引擎加载失败：' + err.message + '</p>';
     throw err;
   }
 })();
@@ -688,6 +878,9 @@ window.FEGAssets = {"portraits":{"PID_カイ":"data:image/webp;base64,UklGRnwTAA
   var MAX_LEVEL = 99;
   var SPACE = 2147483648;
   var SHORT = ['HP', '力', '魔', '技', '速', '幸', '防', '魔防', '魅'];
+  /* 游戏状态界面的显示顺序：HP、力、魔、速、技、防、魔防、幸、魅。
+     引擎抽乱数仍按内部顺序（技在速前、幸在防前），这里只调整显示与录入顺序。 */
+  var ORDER = [0, 1, 2, 4, 3, 6, 7, 5, 8];
 
   /* ------------------------------------------------------------------ 状态 */
   var DEFAULT = {
@@ -705,7 +898,12 @@ window.FEGAssets = {"portraits":{"PID_カイ":"data:image/webp;base64,UklGRnwTAA
     capped: [false, false, false, false, false, false, false, false, false],
     overrides: null,
     records: [],
+    recCfg: [],
+    steps: {},
+    showPrior: false,
+    pinLevel: null,
     seed: '',
+    plan: { changes: [], exams: [] },
     forecast: null,
     forecastAll: false
   };
@@ -733,8 +931,13 @@ window.FEGAssets = {"portraits":{"PID_カイ":"data:image/webp;base64,UklGRnwTAA
     if (!saved || !saved.personId) return null;
     var merged = Object.assign(clone(DEFAULT), saved, { forecast: null });
     if (!merged.route) merged.route = 'kai';
+    if (!merged.plan || !Array.isArray(merged.plan.changes) || !Array.isArray(merged.plan.exams)) merged.plan = { changes: [], exams: [] };
     if (!Array.isArray(merged.records)) merged.records = [];
     merged.records = merged.records.filter(function (r) { return Array.isArray(r) && r.length === 9; });
+    if (!Array.isArray(merged.recCfg)) merged.recCfg = [];
+    while (merged.recCfg.length < merged.records.length) merged.recCfg.push(null);
+    merged.recCfg = merged.recCfg.slice(0, merged.records.length);
+    if (!merged.steps || typeof merged.steps !== 'object') merged.steps = {};
     return merged;
   }
 
@@ -766,13 +969,15 @@ window.FEGAssets = {"portraits":{"PID_カイ":"data:image/webp;base64,UklGRnwTAA
     for (var i = 0; i < PACK.persons.length; i++) if (PACK.persons[i].id === state.personId) return PACK.persons[i];
     return PACK.persons[0];
   }
-  function job() {
-    for (var i = 0; i < PACK.jobs.length; i++) if (PACK.jobs[i].name === state.jobName) return PACK.jobs[i];
+  function job() { return jobByName(state.jobName); }
+  function jobByName(name) {
+    for (var i = 0; i < PACK.jobs.length; i++) if (PACK.jobs[i].name === name) return PACK.jobs[i];
     return PACK.jobs[0];
   }
-  function ride() {
-    if (!state.rideId) return null;
-    for (var i = 0; i < PACK.rides.length; i++) if (PACK.rides[i].id === state.rideId) return PACK.rides[i];
+  function ride() { return rideById(state.rideId); }
+  function rideById(id) {
+    if (!id) return null;
+    for (var i = 0; i < PACK.rides.length; i++) if (PACK.rides[i].id === id) return PACK.rides[i];
     return null;
   }
   function ridesFor(j) {
@@ -825,9 +1030,12 @@ window.FEGAssets = {"portraits":{"PID_カイ":"data:image/webp;base64,UklGRnwTAA
     render();
   }
 
-  /* 各来源贡献：个人 / 职业 / 坐骑 / 职业之道 */
-  function growthParts(level) {
-    var p = person(), j = job(), r = ride();
+  /* 各来源贡献：个人 / 职业 / 坐骑 / 职业之道。cfg 可取某一级生效的职业与坐骑。 */
+  function growthParts(level, cfg) {
+    var p = person();
+    var j = jobByName(cfg ? cfg.jobName : state.jobName);
+    var r = rideById(cfg ? cfg.rideId : state.rideId);
+    var friend = cfg ? cfg.friend : state.friend;
     var personal = [], fromJob = [], fromRide = [], fromLevel = [];
     var rideOk = !!(j.mounted && r && r.type === j.mounted.defaultRide && j.alloc === 2);
     var levelRow = null;
@@ -835,23 +1043,47 @@ window.FEGAssets = {"portraits":{"PID_カイ":"data:image/webp;base64,UklGRnwTAA
     for (var i = 0; i < 9; i++) {
       personal[i] = p.growth[i] || j.base[i];
       fromJob[i] = j.bonus[i] || 0;
-      fromRide[i] = rideOk ? r.growth[state.friend - 1][i] * (j.mounted.rideMul || 1) : 0;
+      fromRide[i] = rideOk ? r.growth[friend - 1][i] * (j.mounted.rideMul || 1) : 0;
       fromLevel[i] = levelRow ? (levelRow.growth[i] || 0) : 0;
     }
     return { personal: personal, job: fromJob, ride: fromRide, level: fromLevel, rideOk: rideOk };
   }
 
-  function growthAt(level) {
-    var parts = growthParts(level);
+  function growthAt(level, cfg) {
+    var parts = growthParts(level, cfg);
     var out = [];
     for (var i = 0; i < 9; i++) {
       var v = parts.personal[i] + parts.job[i] + parts.ride[i] + parts.level[i] + (state.mu ? 20 : 0);
       out[i] = Math.max(0, v);
-      if (state.overrides && typeof state.overrides[i] === 'number') out[i] = Math.max(0, state.overrides[i]);
+      if (!cfg && state.overrides && typeof state.overrides[i] === 'number') out[i] = Math.max(0, state.overrides[i]);
     }
     return { growth: out, parts: parts };
   }
   function grownBy(level) { return growthAt(level).growth; }
+
+  /* 每条记录自己的职业 / 坐骑（默认沿用页面上的选择） */
+  function recordCfg(i) {
+    var c = state.recCfg && state.recCfg[i];
+    return c || { job: state.jobName, ride: state.rideId, friend: state.friend };
+  }
+  function recordGrowth(i) {
+    var c = recordCfg(i);
+    var custom = c.job !== state.jobName || c.ride !== state.rideId || c.friend !== state.friend;
+    return growthAt(state.level + i, custom ? { jobName: c.job, rideId: c.ride, friend: c.friend } : null).growth;
+  }
+  function stepCfg(level) { return (state.steps && state.steps[level]) || null; }
+  /* 从起始等级走到 level，算出这一级实际生效的职业/坐骑 */
+  function cfgAt(level) {
+    var cfg = { jobName: state.jobName, rideId: state.rideId, friend: state.friend };
+    for (var lv = state.level; lv <= level; lv++) {
+      var st = stepCfg(lv);
+      if (!st) continue;
+      if (st.jobName) cfg.jobName = st.jobName;
+      if (st.rideId != null) cfg.rideId = st.rideId;
+      if (st.friend) cfg.friend = st.friend;
+    }
+    return cfg;
+  }
 
   /* ------------------------------------------------------------------ 小工具 */
   function esc(s) {
@@ -869,7 +1101,7 @@ window.FEGAssets = {"portraits":{"PID_カイ":"data:image/webp;base64,UklGRnwTAA
       '<header class="topbar"><div class="brand">' +
       '<svg viewBox="0 0 32 40" fill="currentColor" aria-hidden="true"><path d="M16 3C13 14 10 17 2 20c8 3 11 6 14 17 3-11 6-14 14-17C22 17 19 14 16 3Z"/></svg>' +
       '<div><h1>成长种子</h1><p>万缕千丝 · 离线凹点助手</p></div>' +
-      '<span class="spacer"></span><span class="offline-badge">离线</span>' +
+      '<span class="spacer"></span><span class="offline-badge">v19 · 离线</span>' +
       '</div></header>';
   }
 
@@ -922,7 +1154,8 @@ window.FEGAssets = {"portraits":{"PID_カイ":"data:image/webp;base64,UklGRnwTAA
     var g = growthAt(state.level);
     var parts = g.parts;
     var rows = '';
-    for (var i = 0; i < 9; i++) {
+    for (var oi = 0; oi < 9; oi++) {
+      var i = ORDER[oi];
       var manual = !!(state.overrides && typeof state.overrides[i] === 'number');
       rows += '<tr>' +
         '<td class="stat">' + SHORT[i] + '<div class="parts">' + STATS[i] + '</div></td>' +
@@ -948,8 +1181,8 @@ window.FEGAssets = {"portraits":{"PID_カイ":"data:image/webp;base64,UklGRnwTAA
   function recordsTable() {
     var start = state.level;
     var head = '<tr><th class="lv">等级</th>';
-    for (var i = 0; i < 9; i++) head += '<th title="' + STATS[i] + '">' + SHORT[i] + '</th>';
-    head += '<th></th></tr>';
+    for (var hi = 0; hi < 9; hi++) { var hi2 = ORDER[hi]; head += '<th title="' + STATS[hi2] + '">' + SHORT[hi2] + '</th>'; }
+    head += '<th>职业</th><th>坐骑·好感</th><th></th></tr>';
     var body = '';
     if (!state.records.length) {
       body = '<tr><td colspan="11" style="padding:14px 4px;color:#8d8674;font-size:12.5px">还没有记录。添加一级，或在游戏里记下这次升级的加点。</td></tr>';
@@ -957,12 +1190,22 @@ window.FEGAssets = {"portraits":{"PID_カイ":"data:image/webp;base64,UklGRnwTAA
     state.records.forEach(function (row, r) {
       var lv = start + r;
       var cells = '<td class="lv">' + lv + '→' + Math.min(MAX_LEVEL, lv + 1) + '</td>';
-      for (var i = 0; i < 9; i++) {
+      for (var ci = 0; ci < 9; ci++) {
+        var i = ORDER[ci];
         var v = row[i];
         var cls = v === null ? 'unknown' : v === 2 ? 'g2' : v === 1 ? 'g1' : '';
         var txt = v === null ? '?' : String(v);
-        cells += '<td><button type="button" class="cell ' + cls + '" data-row="' + r + '" data-stat="' + i + '" aria-label="第' + (r + 1) + '级 ' + STATS[i] + ' ' + txt + '">' + txt + '</button></td>';
+        cells += '<td class="stat' + i + '"><button type="button" class="cell ' + cls + '" data-row="' + r + '" data-stat="' + i + '" aria-label="第' + (r + 1) + '级 ' + STATS[i] + ' ' + txt + '">' + txt + '</button></td>';
       }
+      var cfg = recordCfg(r);
+      var jr = ridesFor(jobByName(cfg.job));
+      var rideSel = '<select class="mini" data-rec-ride="' + r + '"><option value="">无坐骑</option>' +
+        jr.map(function (x) { return '<option value="' + esc(x.id) + '"' + (x.id === cfg.ride ? ' selected' : '') + '>' + esc(x.name) + '</option>'; }).join('') +
+        '</select>';
+      cells += '<td class="cfgcell"><select class="mini tier-' + tierOf(cfg.job) + '" data-rec-job="' + r + '">' + jobOptionsFor(cfg.job) + '</select></td>';
+      cells += '<td class="cfgcell">' + rideSel + '<select class="mini" data-rec-friend="' + r + '">' +
+        [0,1,2,3,4].map(function (fi) { return '<option value="' + (fi + 1) + '"' + (cfg.friend === fi + 1 ? ' selected' : '') + '>' + ['I','II','III','IV','V'][fi] + '</option>'; }).join('') +
+        '</select></td>';
       cells += '<td class="corner"><button type="button" data-del="' + r + '" aria-label="删除这一行">×</button></td>';
       body += '<tr>' + cells + '</tr>';
     });
@@ -970,12 +1213,14 @@ window.FEGAssets = {"portraits":{"PID_カイ":"data:image/webp;base64,UklGRnwTAA
       '<div class="card-head"><h2>升级记录</h2><span class="hint">点格子切换 0 → 1 → 2 → ?</span></div>' +
       '<div class="table-scroll"><table class="records"><thead>' + head + '</thead><tbody>' + body + '</tbody></table></div>' +
       '<div class="legend"><span><i class="l1">1</i>加点</span><span><i class="lq">?</i>记不清／未知</span><span>0 表示未加</span></div>' +
-      '<div class="actions"><button class="ghost" id="addRow" type="button">＋ 添加一级</button><button class="ghost" id="pasteRows" type="button">粘贴导入</button></div>';
+      '<div class="actions"><button class="ghost" id="addRow" type="button">＋ 添加一级</button>' +
+      '<button class="ghost" id="removeRow" type="button"' + (state.records.length ? '' : ' disabled') + '>− 减少一级</button>' +
+      '<button class="ghost" id="pasteRows" type="button">粘贴导入</button></div>';
   }
 
   function recordWarning() {
     for (var i = 0; i < state.records.length; i++) {
-      var growth = grownBy(state.level + i);
+      var growth = recordGrowth(i);
       for (var k = 0; k < 9; k++) {
         var v = state.records[i][k];
         if (v === null || v === 0) continue;
@@ -1002,7 +1247,8 @@ window.FEGAssets = {"portraits":{"PID_カイ":"data:image/webp;base64,UklGRnwTAA
       '</div>' +
       '</div>' +
       '<section class="card">' +
-      '<div class="card-head"><h2>角色与职业</h2><span class="hint">职业须与实战一致</span></div>' +
+      '<div class="card-head"><h2>角色与职业</h2>' +
+      '<button class="link" id="nextChar" type="button" style="margin-left:auto">录入下一位</button></div>' +
       '<div class="grid2">' +
       '<label class="field wide"><span>路线（每条路线独立保存记录与种子）</span><select id="routeSel">' +
       PACK.routes.map(function (r) {
@@ -1046,7 +1292,7 @@ window.FEGAssets = {"portraits":{"PID_カイ":"data:image/webp;base64,UklGRnwTAA
     var events = [];
     for (var i = 0; i < state.records.length; i++) {
       var level = state.level + i;
-      var growth = grownBy(level).slice();
+      var growth = recordGrowth(i).slice();
       var room = [];
       for (var k = 0; k < 9; k++) {
         if (state.capped[k]) { room[k] = 0; growth[k] = 0; } else room[k] = 32767;
@@ -1237,58 +1483,198 @@ window.FEGAssets = {"portraits":{"PID_カイ":"data:image/webp;base64,UklGRnwTAA
   }
 
   /* ------------------------------------------------------------------ 第二步 */
+  function planChanges() { return (state.plan && state.plan.changes) || []; }
+  function planExams() { return (state.plan && state.plan.exams) || []; }
+
+  function jobOptionsFor(selected) {
+    var groups = {};
+    PACK.jobs.forEach(function (j) { (groups[j.tier] = groups[j.tier] || []).push(j); });
+    var order = ['基础职业', '初级职业', '中级职业', '上级职业', '最上级职业', '神将职业'];
+    var html = '';
+    order.forEach(function (tier) {
+      var list = groups[tier] || [];
+      if (!list.length) return;
+      html += '<optgroup label="' + tier + '">';
+      list.forEach(function (j) {
+        html += '<option value="' + esc(j.name) + '"' + (j.name === selected ? ' selected' : '') + '>' + esc(j.name) + '</option>';
+      });
+      html += '</optgroup>';
+    });
+    return html;
+  }
+
+  function planEditor() {
+    var changes = planChanges();
+    var exams = planExams();
+    var changeItems = changes.map(function (c, i) {
+      return '<div class="plan-item"><span>Lv ' + c.level + ' 起 · ' + esc(c.jobName) +
+        (c.rideId ? ' · ' + esc((rideById(c.rideId) || {}).name || '坐骑') : ' · 下马') +
+        ' · 友好 ' + ['I', 'II', 'III', 'IV', 'V'][c.friend - 1] + '</span>' +
+        '<button class="icon-btn" type="button" data-del-change="' + i + '" aria-label="删除">✕</button></div>';
+    }).join('');
+    var examItems = exams.map(function (e, i) {
+      return '<div class="plan-item"><span>Lv ' + e.level + ' 前 · 成功率 ' + e.probability + '% · ' + (e.passed ? '通过' : '未通过') + '</span>' +
+        '<button class="icon-btn" type="button" data-del-exam="' + i + '" aria-label="删除">✕</button></div>';
+    }).join('');
+
+    return '' +
+      '<section class="card">' +
+      '<div class="card-head"><h2>推演设置</h2><span class="hint">转职 / 换坐骑 / 考试</span></div>' +
+      '<div class="grid2">' +
+      '<label class="field"><span>从第 N 级起</span><input id="chgLevel" type="number" inputmode="numeric" min="' + (state.level + 1) + '" max="99" value="' + Math.min(99, state.level + 1) + '"></label>' +
+      '<label class="field"><span>职业</span><select id="chgJob">' + jobOptionsFor(state.jobName) + '</select></label>' +
+      '<label class="field"><span>坐骑</span><select id="chgRide">' + rideOptionsAll(state.rideId) + '</select></label>' +
+      '<label class="field"><span>友好</span><select id="chgFriend">' +
+      [0, 1, 2, 3, 4].map(function (i) { return '<option value="' + (i + 1) + '"' + (state.friend === i + 1 ? ' selected' : '') + '>' + ['I', 'II', 'III', 'IV', 'V'][i] + '</option>'; }).join('') +
+      '</select></label>' +
+      '</div>' +
+      '<div class="actions"><button class="ghost" id="addChange" type="button">添加转职 / 换坐骑</button></div>' +
+      (changeItems ? '<div class="plan-list">' + changeItems + '</div>' : '') +
+      '<hr class="sep">' +
+      '<div class="grid2">' +
+      '<label class="field"><span>第 N 级前考试</span><input id="examLevel" type="number" inputmode="numeric" min="' + state.level + '" max="99" value="' + state.level + '"></label>' +
+      '<label class="field"><span>成功率 %</span><input id="examProb" type="number" inputmode="numeric" min="1" max="100" value="70"></label>' +
+      '<label class="field"><span>结果</span><select id="examPassed"><option value="1">成功</option><option value="0">失败</option></select></label>' +
+      '</div>' +
+      '<div class="actions"><button class="ghost" id="addExam" type="button">添加考试（只跳种子）</button></div>' +
+      (examItems ? '<div class="plan-list">' + examItems + '</div>' : '') +
+      '<p class="hint" style="margin-top:8px">考试不升级，只消耗种子；转职与坐骑从所填等级起生效，之后的每一级都按新成长率计算。</p>' +
+      '</section>';
+  }
+
+  function rideOptionsAll(selected) {
+    var html = '<option value="">不配属坐骑（下马）</option>';
+    PACK.rides.forEach(function (r) {
+      html += '<option value="' + esc(r.id) + '"' + (r.id === selected ? ' selected' : '') + '>' + esc(r.name) + '</option>';
+    });
+    return html;
+  }
+
+  /* 同一路线 + 同一角色只保留一条，重复的按时间新的覆盖旧的 */
+  function normalizeRoster(list) {
+    var seen = {}, out = [];
+    (list || []).forEach(function (item) {
+      if (!item || !item.state) return;
+      var route = item.state.route || 'kai';
+      var pid = item.state.personId || '';
+      var key = route + '|' + pid;
+      if (seen[key]) return;
+      seen[key] = 1;
+      var pname = '';
+      for (var i = 0; i < PACK.persons.length; i++) if (PACK.persons[i].id === pid) pname = PACK.persons[i].name;
+      item.key = key;
+      item.name = routeInfo(route).name + ' · ' + (pname || '未知角色');
+      out.push(item);
+    });
+    return out;
+  }
+
+  function roster() {
+    try { return normalizeRoster(JSON.parse(localStorage.getItem('fegs.roster.v1') || '[]')); } catch (e) { return []; }
+  }
+  function writeRoster(list) {
+    try { localStorage.setItem('fegs.roster.v1', JSON.stringify(normalizeRoster(list).slice(0, 60))); } catch (e) { /* ignore */ }
+  }
+
+  function tierOf(name) { var j = jobByName(name); return j ? Math.max(0, Math.min(5, j.rank || 0)) : 0; }
+  function hex(n) { return '0x' + (n >>> 0).toString(16); }
+
   function step2() {
     var p = person(), j = job(), r = ride();
     var rows = state.forecast ? state.forecast.rows : [];
-    var count = state.forecastAll ? rows.length : Math.min(rows.length, 20);
+    var count = state.forecastAll ? rows.length : Math.min(rows.length, 24);
     var body = '';
     if (!rows.length) {
-      body = '<tr><td colspan="13" style="padding:18px 6px;color:#8d8674;font-size:12.5px">填入种子与等级，点「推演」查看后续升级。</td></tr>';
+      body = '<tr><td colspan="' + (state.showPrior ? 19 : 18) + '" style="padding:18px 6px;color:#8d8674;font-size:12.5px">填入种子与等级，点「推演」查看后续升级。</td></tr>';
     }
     for (var i = 0; i < count; i++) {
       var row = rows[i];
-      var cells = '<td class="lv">' + (row.level + 1) + '</td>';
-      for (var k = 0; k < 9; k++) {
+      var level = row.level;
+      var step = stepCfg(level) || {};
+      var isExam = step.mode === 'exam';
+      var examToggle = '<button class="switchbtn on" type="button" data-exam-del="' + level + '"><i></i><span>考试跳过</span></button>';
+      var normalToggle = '<button class="switchbtn" type="button" data-exam-add="' + level + '"><i></i><span>正常升级</span></button>';
+      var rowToggle = isExam ? examToggle : normalToggle;
+      if (row.kind === 'exam') {
+        var ecells = '<td class="pin"></td>' +
+          '<td class="lv">' + level + '级</td>' +
+          '<td>' + examToggle + '</td>' +
+          '<td class="jobcell"><button class="jobpill tier-' + tierOf(row.jobName) + '" type="button" data-jobstep="' + level + '">' + esc(row.jobName || '') + '</button></td>' +
+          '<td class="ridecell"><button class="ridepill" type="button" data-jobstep="' + level + '">' + esc(row.rideName || '') + '</button></td>' +
+          (state.showPrior ? '<td class="prior">' + (step.priorExams || 0) + '</td>' : '');
+        for (var ek = 0; ek < 9; ek++) {
+          var ekey = ORDER[ek];
+          ecells += '<td class="stat st-' + ekey + (row.gains[ekey] ? ' got' : '') + '">' + (row.gains[ekey] ? '+' + row.gains[ekey] : '') + '</td>';
+        }
+        ecells += '<td class="total">' + row.sum + '</td>' +
+          '<td class="guard">' + (row.rounds > 1 ? '重抽' + (row.rounds - 1) + '次' : '自然成长') + '</td>' +
+          '<td class="judge">' + row.rollPct.toFixed(1) + '%</td>' +
+          '<td class="seedcell">' + hex(row.seedBefore) + '</td>';
+        body += '<tr class="exam-row" id="fc-' + level + '-exam">' + ecells + '</tr>';
+        continue;
+      }
+      var cells = '<td class="pin"><button class="pinbtn' + (level === (state.pinLevel || state.level) ? ' on' : '') + '" type="button" data-pin="' + level + '" aria-label="设为当前位置">🔖</button></td>';
+      cells += '<td class="lv">' + level + '→' + (level + 1) + '</td>';
+      cells += '<td>' + normalToggle + '</td>';
+      cells += '<td class="jobcell"><button class="jobpill tier-' + tierOf(row.jobName) + '" type="button" data-jobstep="' + level + '">' + esc(row.jobName || '') + '</button></td>';
+      cells += '<td class="ridecell"><button class="ridepill" type="button" data-jobstep="' + level + '">' + esc(row.rideName || '下马') + '</button></td>';
+      if (state.showPrior) cells += '<td class="prior"><input class="miniinput" type="number" inputmode="numeric" min="0" max="9" data-prior="' + level + '" value="' + (step.priorExams || 0) + '"></td>';
+      for (var fk = 0; fk < 9; fk++) {
+        var k = ORDER[fk];
         var v = row.gains[k];
-        cells += '<td class="' + deltaClass(v) + '">' + (v ? (v > 1 ? '+' + v : '+1') : '·') + '</td>';
+        cells += '<td class="stat st-' + k + (v ? ' got' : '') + '">' + (v ? '+' + v : '') + '</td>';
       }
       cells += '<td class="total">' + row.sum + '</td>';
-      cells += '<td>' + (row.rounds > 1 ? row.rounds + '轮' : '1轮') + (row.fills ? '+补' + row.fills : '') + '</td>';
-      cells += '<td class="seedcell">' + row.next + '</td>';
-      body += '<tr>' + cells + '</tr>';
+      cells += '<td class="guard">' + (row.rounds > 1 ? '重抽' + (row.rounds - 1) + '次' : '自然成长') + (row.fills ? '·补' + row.fills : '') + '</td>';
+      cells += '<td class="judge">' + (row.rollPct).toFixed(1) + '%<button class="link" type="button" data-detail="' + level + '">详情</button></td>';
+      cells += '<td class="seedcell">' + hex(row.seedBefore) + '</td>';
+      body += '<tr id="fc-' + level + '" class="' + (level === (state.pinLevel || state.level) ? 'now-row' : '') + '">' + cells + '</tr>';
     }
     var sums = [0, 0, 0, 0, 0, 0, 0, 0, 0];
-    rows.forEach(function (row) { for (var k = 0; k < 9; k++) sums[k] += row.gains[k]; });
+    rows.forEach(function (row) { if (row.kind !== 'exam') for (var k = 0; k < 9; k++) sums[k] += row.gains[k]; });
     var chips = '';
-    for (var s = 0; s < 9; s++) chips += '<span class="chip">' + SHORT[s] + ' +' + sums[s] + '</span>';
+    for (var cs = 0; cs < 9; cs++) { var si = ORDER[cs]; chips += '<span class="chip st-chip-' + si + '">' + SHORT[si] + ' +' + sums[si] + '</span>'; }
 
     var examLine = '';
     if (state.forecast) {
       var exam = E.simulateExam(Number(state.seed) >>> 0, 0);
-      examLine = '<p class="hint" style="margin-top:6px">当前种子直接考试：成功率需 ≥ <b>' + exam.minimumProbability + '%</b> 才会合格；考试会消耗种子，考后种子变为 <b>' + exam.next + '</b>。</p>';
+      examLine = '<p class="hint" style="margin-top:6px">当前种子考试：需要成功率 ≥ <b>' + exam.minimumProbability + '%</b>；考后种子 <b>' + hex(exam.next) + '</b>。</p>';
     }
+
+    var list = roster();
+    var rosterSelect = list.length
+      ? '<label class="field wide"><span>已录入角色（切换查看，不会丢失当前编辑）</span><select id="rosterSel"><option value="">— 当前编辑中 —</option>' +
+        list.map(function (item, idx) {
+          return '<option value="' + idx + '">' + esc(item.name) + ' · ' + esc(item.date) + '</option>';
+        }).join('') + '</select></label>'
+      : '';
 
     return '' +
       '<section class="card">' +
       '<div class="card-head"><h2>当前状态</h2><span class="hint">' + esc(routeName()) + ' · ' + esc(p.name) + ' · ' + esc(j.name) + (r ? ' · ' + esc(r.name) : '') + ' · ' + (state.part3 ? '第 3 部' : '第 1-2 部') + '</span></div>' +
       '<div class="grid2">' +
+      rosterSelect +
       '<label class="field"><span>当前种子</span><input id="seedInput" type="number" inputmode="numeric" min="0" max="4294967295" value="' + esc(state.seed) + '" placeholder="例如 123456789"></label>' +
       '<label class="field"><span>当前等级（下次升级前）</span><input id="forecastLevel" type="number" inputmode="numeric" min="1" max="98" value="' + state.level + '"></label>' +
       '</div>' +
       '<div class="actions"><button class="primary" id="forecastBtn" type="button">推演后续升级</button></div>' +
-      '<p class="hint" style="margin-top:8px">推演沿用「确定种子」里的角色、职业、坐骑与保底设置。' + examLine + '</p>' +
+      '<p class="hint" style="margin-top:8px">推演沿用「确定种子」里的角色与保底设置。' + examLine + '</p>' +
       '</section>' +
 
       '<section class="card">' +
       '<div class="card-head"><h2>升级推演</h2>' +
-      (rows.length ? '<button class="link" id="toggleAll" type="button">' + (state.forecastAll ? '只看 20 级' : '展开到 99 级') + '</button>' : '') +
+      '<button class="link" id="togglePrior" type="button">' + (state.showPrior ? '隐藏此前考试' : '显示此前考试') + '</button>' +
+      (rows.length ? '<button class="link" id="showNow" type="button">回到当前位置</button>' : '') +
+      (rows.length ? '<button class="link" id="toggleAll" type="button">' + (state.forecastAll ? '只看 24 级' : '展开到 99 级') + '</button>' : '') +
       '</div>' +
       (rows.length ? '<div class="chips">' + chips + '</div>' : '') +
-      '<div class="table-scroll"><table class="forecast">' +
-      '<thead><tr><th class="lv">等级</th>' + SHORT.map(function (x) { return '<th>' + x + '</th>'; }).join('') + '<th>合计</th><th>重抽</th><th>种子</th></tr></thead>' +
+      '<div class="table-scroll forecast-scroll"><table class="forecast">' +
+      '<thead><tr><th class="pin">位置</th><th class="lv">等级</th><th>步骤</th><th>本次职业</th><th>坐骑</th>' + (state.showPrior ? '<th>此前考试</th>' : '') +
+      ORDER.map(function (i) { return '<th class="st-' + i + '">' + SHORT[i] + '</th>'; }).join('') +
+      '<th>合计</th><th>保底过程</th><th>考试判定</th><th>本步前种子</th></tr></thead>' +
       '<tbody>' + body + '</tbody></table></div>' +
       (rows.length ? '<div class="actions"><button class="ghost" id="exportCsv" type="button">导出 CSV</button></div>' : '') +
-      '<p class="hint" style="margin-top:8px">数字为本次升级的加点；「重抽」是保底触发的轮数；种子是本次升级结束后的值。</p>' +
+      '<p class="hint" style="margin-top:8px">点「步骤」切换正常升级 / 考试跳过；点书签把该级设为当前位置；「考试判定」是这一步考试所需的最低成功率。</p>' +
       '</section>';
   }
 
@@ -1296,19 +1682,41 @@ window.FEGAssets = {"portraits":{"PID_カイ":"data:image/webp;base64,UklGRnwTAA
     var seed = Number(state.seed);
     if (!isFinite(seed) || seed < 0) { alert('请先填入有效的种子。'); return; }
     seed = Math.floor(seed) >>> 0;
-    var remaining = MAX_LEVEL - state.level;
-    if (remaining <= 0) { alert('当前等级已到上限。'); return; }
+    if (MAX_LEVEL - state.level <= 0) { alert('当前等级已到上限。'); return; }
+
+    var cfg = { jobName: state.jobName, rideId: state.rideId, friend: state.friend };
+    var room = [];
+    for (var k = 0; k < 9; k++) room[k] = state.capped[k] ? 0 : 32767;
+
     var rows = [];
     var cur = seed;
-    for (var i = 0; i < remaining; i++) {
-      var level = state.level + i;
-      var growth = grownBy(level);
-      var room = [];
-      for (var k = 0; k < 9; k++) room[k] = state.capped[k] ? 0 : 32767;
+    for (var lv = state.level; lv < MAX_LEVEL; lv++) {
+      var step = stepCfg(lv) || {};
+      if (step.jobName) cfg = { jobName: step.jobName, rideId: step.rideId != null ? step.rideId : cfg.rideId, friend: step.friend || cfg.friend };
+
+      var prior = Math.max(0, Math.min(9, step.priorExams || 0));
+      for (var q = 0; q < prior; q++) cur = E.simulateExam(cur, 100).next;
+
+      var seedBefore = cur;
+      var judge = E.simulateExam(cur, 0);
+
+      var isExam = step.mode === 'exam';
+      var custom = cfg.jobName !== state.jobName || cfg.rideId !== state.rideId || cfg.friend !== state.friend;
+      var growth = growthAt(lv, custom ? cfg : null).growth;
+      if (isExam) {
+        var skipped = E.simulateLevel(cur, growth, state.guarantee, room);
+        var sGains = [], sSum = 0;
+        for (var sg = 0; sg < 9; sg++) { sGains.push(skipped.gains[sg]); sSum += skipped.gains[sg]; }
+        rows.push({ kind: 'exam', level: lv, gains: sGains, sum: sSum, rounds: skipped.rounds, fills: skipped.fills,
+          seedBefore: cur, rollPct: judge.roll / 10000, next: skipped.next, jobName: cfg.jobName, rideName: rideNameOf(cfg), exam: true });
+        cur = E.simulateExam(cur, step.probability || 70).next;
+        judge = E.simulateExam(cur, 0);
+      }
       var res = E.simulateLevel(cur, growth, state.guarantee, room);
       var gains = [], sum = 0;
       for (var m = 0; m < 9; m++) { gains.push(res.gains[m]); sum += res.gains[m]; }
-      rows.push({ level: level, gains: gains, sum: sum, rounds: res.rounds, fills: res.fills, next: res.next });
+      rows.push({ kind: 'level', level: lv, gains: gains, sum: sum, rounds: res.rounds, fills: res.fills,
+        seedBefore: cur, rollPct: judge.roll / 10000, next: res.next, jobName: cfg.jobName, rideName: rideNameOf(cfg), exam: false });
       cur = res.next;
     }
     state.forecast = { rows: rows, seed: seed };
@@ -1316,11 +1724,164 @@ window.FEGAssets = {"portraits":{"PID_カイ":"data:image/webp;base64,UklGRnwTAA
     render();
   }
 
+  function rideNameOf(cfg) {
+    var j = jobByName(cfg.jobName);
+    if (!j.mounted) return '无法配属';
+    var r = rideById(cfg.rideId);
+    if (!r) return '下马';
+    return r.name + ' ' + ['I', 'II', 'III', 'IV', 'V'][(cfg.friend || 5) - 1];
+  }
+
+  function toggleStep(level) {
+    var step = state.steps[level] || {};
+    if (step.mode === 'exam') {
+      step.mode = 'level';
+      delete step.probability;
+    } else {
+      step.mode = 'exam';
+      step.probability = step.probability || 70;
+    }
+    if (!step.jobName && !step.rideId && !step.friend && !step.priorExams && step.mode === 'level') delete state.steps[level];
+    else state.steps[level] = step;
+    persist();
+    refreshPlan();
+  }
+
+  function openStepModal(level) {
+    level = Number(level);
+    if (!level || level < 1) level = state.level;
+    var step = stepCfg(level) || {};
+    var effective = cfgAt(level);
+    var chosen = {
+      mode: step.mode === 'exam' ? 'exam' : 'level',
+      probability: step.probability || 70,
+      jobName: effective.jobName,
+      rideId: effective.rideId,
+      friend: effective.friend
+    };
+
+    var mask = document.createElement('div');
+    mask.className = 'modal-mask';
+    mask.innerHTML = '<div class="modal"><h3>第 ' + level + ' 级设置</h3>' +
+      '<div class="seg" style="margin-bottom:10px">' +
+      '<button type="button" data-mode="level" class="' + (chosen.mode === 'level' ? 'on' : '') + '">正常升级</button>' +
+      '<button type="button" data-mode="exam" class="' + (chosen.mode === 'exam' ? 'on' : '') + '">考试跳过</button></div>' +
+      '<div class="grid2">' +
+      '<label class="field" id="smProbWrap" style="' + (chosen.mode === 'exam' ? '' : 'display:none') + '"><span>考试成功率 %</span>' +
+      '<input id="smProb" type="number" inputmode="numeric" min="1" max="100" value="' + chosen.probability + '"></label>' +
+      '<label class="field"><span>友好阶段</span><select id="smFriend">' +
+      [0, 1, 2, 3, 4].map(function (i) { return '<option value="' + (i + 1) + '"' + (chosen.friend === i + 1 ? ' selected' : '') + '>' + ['I', 'II', 'III', 'IV', 'V'][i] + '</option>'; }).join('') +
+      '</select></label></div>' +
+      '<p class="field-label">职业（全部 ' + PACK.jobs.length + ' 个）</p>' +
+      '<div class="jobpick" id="smJobPick"></div>' +
+      '<p class="field-label">坐骑</p>' +
+      '<div class="ridepick" id="smRidePick"></div>' +
+      '<div class="actions"><button class="ghost" data-close="1" type="button">取消</button>' +
+      '<button class="ghost" id="smClear" type="button">恢复默认</button>' +
+      '<button class="primary" id="smSave" type="button" style="width:auto;flex:1">保存</button></div></div>';
+    document.body.appendChild(mask);
+
+    function paintJobs() {
+      var tiers = ['基础职业', '初级职业', '中级职业', '上级职业', '最上级职业', '神将职业'];
+      var html = '';
+      tiers.forEach(function (tier) {
+        var list = PACK.jobs.filter(function (j) { return j.tier === tier; });
+        if (!list.length) return;
+        html += '<div class="jobtier">' + tier + '</div><div class="jobgrid">';
+        list.forEach(function (j) {
+          html += '<button type="button" class="jobchip' + (j.name === chosen.jobName ? ' on' : '') + '" data-job="' + esc(j.name) + '">' +
+            (j.icon && ASSETS.icons[j.icon] ? '<img src="' + ASSETS.icons[j.icon] + '" alt="">' : '') + esc(j.name) + '</button>';
+        });
+        html += '</div>';
+      });
+      document.getElementById('smJobPick').innerHTML = html;
+    }
+
+    function paintRides() {
+      var j = jobByName(chosen.jobName);
+      var box = document.getElementById('smRidePick');
+      if (!j.mounted) {
+        box.innerHTML = '<div class="note-line">该职业无法配属坐骑（步行职业）</div>';
+        chosen.rideId = '';
+        return;
+      }
+      var list = ridesFor(j);
+      if (chosen.rideId && !list.some(function (r) { return r.id === chosen.rideId; })) chosen.rideId = '';
+      var html = '<div class="jobgrid">';
+      html += '<button type="button" class="ridechip' + (!chosen.rideId ? ' on' : '') + '" data-ride="">下马</button>';
+      list.forEach(function (r) {
+        html += '<button type="button" class="ridechip' + (r.id === chosen.rideId ? ' on' : '') + '" data-ride="' + esc(r.id) + '">' + esc(r.name) + '</button>';
+      });
+      html += '</div>';
+      box.innerHTML = html;
+    }
+
+    paintJobs();
+    paintRides();
+
+    mask.addEventListener('click', function (e) {
+      if (e.target === mask || e.target.getAttribute('data-close')) { mask.remove(); return; }
+      var mode = e.target.getAttribute('data-mode');
+      if (mode) {
+        chosen.mode = mode;
+        mask.querySelectorAll('[data-mode]').forEach(function (b) { b.className = b.getAttribute('data-mode') === mode ? 'on' : ''; });
+        document.getElementById('smProbWrap').style.display = mode === 'exam' ? '' : 'none';
+      }
+      var jobBtn = e.target.closest('[data-job]');
+      if (jobBtn) {
+        chosen.jobName = jobBtn.getAttribute('data-job');
+        paintJobs();
+        paintRides();
+      }
+      var rideBtn = e.target.closest('[data-ride]');
+      if (rideBtn) {
+        chosen.rideId = rideBtn.getAttribute('data-ride');
+        paintRides();
+      }
+    });
+
+    document.getElementById('smClear').addEventListener('click', function () {
+      delete state.steps[level];
+      mask.remove();
+      persist(); refreshPlan();
+    });
+    document.getElementById('smSave').addEventListener('click', function () {
+      state.steps[level] = {
+        mode: chosen.mode,
+        probability: clamp(parseInt(document.getElementById('smProb').value, 10) || 70, 1, 100),
+        jobName: chosen.jobName,
+        rideId: chosen.rideId,
+        friend: Number(document.getElementById('smFriend').value)
+      };
+      mask.remove();
+      persist(); refreshPlan();
+    });
+  }
+
+  function refreshPlan() { if (state.forecast) buildForecast(); else render(); }
+
+  function openDetailModal(level) {
+    var row = null;
+    if (state.forecast) state.forecast.rows.forEach(function (r) { if (r.level === level && r.kind === 'level') row = r; });
+    if (!row) return;
+    var mask = document.createElement('div');
+    mask.className = 'modal-mask';
+    mask.innerHTML = '<div class="modal"><h3>第 ' + level + ' 级 · 抽数详情</h3>' +
+      '<p class="hint">本步前种子：<b>' + hex(row.seedBefore) + '</b></p>' +
+      '<p class="hint">考试判定：<b>' + row.rollPct.toFixed(2) + '%</b>（考试成功率需高于此值）</p>' +
+      '<p class="hint">升级抽数：' + (row.rounds > 1 ? '重抽 ' + (row.rounds - 1) + ' 次（共 ' + row.rounds + ' 轮）' : '自然成长 1 轮') +
+      (row.fills ? '，保底补点 ' + row.fills + ' 项' : '') + '</p>' +
+      '<p class="hint">本次合计 +' + row.sum + ' ，升级后种子 ' + hex(row.next) + '</p>' +
+      '<div class="actions"><button class="ghost" data-close="1" type="button">关闭</button></div></div>';
+    document.body.appendChild(mask);
+    mask.addEventListener('click', function (e) { if (e.target === mask || e.target.getAttribute('data-close')) mask.remove(); });
+  }
+
   function exportCsv() {
     if (!state.forecast) return;
-    var lines = ['等级,' + STATS.join(',') + ',合计,重抽,种子'];
+    var lines = ['等级,' + ORDER.map(function (i) { return STATS[i]; }).join(',') + ',合计,重抽,种子'];
     state.forecast.rows.forEach(function (r) {
-      lines.push((r.level + 1) + ',' + r.gains.join(',') + ',' + r.sum + ',' + r.rounds + ',' + r.next);
+      lines.push((r.level + 1) + ',' + ORDER.map(function (i) { return r.gains[i]; }).join(',') + ',' + r.sum + ',' + r.rounds + ',' + r.next);
     });
     var blob = new Blob(['\ufeff' + lines.join('\r\n')], { type: 'text/csv' });
     var a = document.createElement('a');
@@ -1364,7 +1925,24 @@ window.FEGAssets = {"portraits":{"PID_カイ":"data:image/webp;base64,UklGRnwTAA
         '<span>' + rows.length + ' 条</span></div>' + rows.join('') + '</div>';
     });
 
+    var rlist = roster();
+    var rosterRows = rlist.map(function (item, i) {
+      return '<div class="save-item">' +
+        '<img class="save-avatar" src="' + portraitOf(item.state.personId) + '" alt="">' +
+        '<div class="meta"><div class="name">' + esc(item.name) + '</div>' +
+        '<div class="sub">' + esc(item.date) + ' · 等级 ' + item.state.level + ' · 种子 ' + esc(item.state.seed || '—') + '</div></div>' +
+        '<button class="small" type="button" data-roster-load="' + i + '">载入</button>' +
+        '<button class="icon-btn danger" type="button" data-roster-del="' + i + '" aria-label="删除">✕</button>' +
+        '</div>';
+    }).join('');
+
     return '' +
+      '<section class="card">' +
+      '<div class="card-head"><h2>已录入角色</h2><span class="hint">' + rlist.length + ' 个 · 每条路线每个角色只保留一条</span></div>' +
+      (rlist.length ? rosterRows : '<p class="hint">还没有登记角色。在第一步完成反解并「应用」后会自动登记。</p>') +
+      '<p class="hint" style="margin-top:8px">同名角色再次登记会覆盖旧记录；这里可以删除不需要的角色。</p>' +
+      '</section>' +
+
       '<section class="card">' +
       '<div class="card-head"><h2>本机存档</h2><span class="hint">当前：' + esc(routeName()) + ' · 共 ' + list.length + ' 条</span></div>' +
       (list.length ? groups : '<p class="hint">还没有存档。设置好角色与种子后点下面的按钮保存。</p>') +
@@ -1430,7 +2008,7 @@ window.FEGAssets = {"portraits":{"PID_カイ":"data:image/webp;base64,UklGRnwTAA
     var mask = document.createElement('div');
     mask.className = 'modal-mask';
     mask.innerHTML = '<div class="modal"><h3>粘贴升级记录</h3>' +
-      '<p class="hint">每行一条升级记录，9 个数字，顺序：' + STATS.join(' / ') + '。未知填 ? 或 -。</p>' +
+      '<p class="hint">每行一条升级记录，9 个数字，顺序：' + ORDER.map(function (i) { return STATS[i]; }).join(' / ') + '。未知填 ? 或 -。</p>' +
       '<textarea id="pasteArea" placeholder="1 1 0 1 0 1 0 0 1&#10;0 1 0 0 1 0 0 0 1"></textarea>' +
       '<div class="actions"><button class="ghost" data-close="1" type="button">取消</button><button class="primary" id="pasteOk" type="button" style="width:auto;flex:1">导入</button></div></div>';
     document.body.appendChild(mask);
@@ -1442,6 +2020,7 @@ window.FEGAssets = {"portraits":{"PID_カイ":"data:image/webp;base64,UklGRnwTAA
       var rows = parsePaste(document.getElementById('pasteArea').value);
       if (!rows.length) { alert('没有识别到有效记录。'); return; }
       state.records = rows;
+      state.recCfg = rows.map(function () { return { job: state.jobName, ride: state.rideId, friend: state.friend }; });
       persist();
       mask.remove();
       render();
@@ -1461,7 +2040,11 @@ window.FEGAssets = {"portraits":{"PID_カイ":"data:image/webp;base64,UklGRnwTAA
         else if (/^[0-9]+$/.test(t)) vals.push(parseInt(t, 10));
       }
       if (vals.length < 9) return;
-      out.push(vals.slice(-9).map(function (v) { return v === null ? null : Math.min(9, v); }));
+      var last = vals.slice(-9);
+      // 录入顺序是游戏界面的显示顺序，内部按引擎顺序存放。
+      var mapped = new Array(9);
+      for (var m = 0; m < 9; m++) mapped[ORDER[m]] = last[m] === null ? null : Math.min(9, last[m]);
+      out.push(mapped);
     });
     return out;
   }
@@ -1469,14 +2052,17 @@ window.FEGAssets = {"portraits":{"PID_カイ":"data:image/webp;base64,UklGRnwTAA
   /* ------------------------------------------------------------------ 渲染 */
   function render() {
     var app = document.getElementById('app');
+    var prevScroll = app.querySelector('.forecast-scroll');
+    var keepLeft = prevScroll ? prevScroll.scrollLeft : 0;
     var html = header() + stepsBar() + '<main>';
     if (ui.step === 1) html += step1();
     else if (ui.step === 2) html += step2();
     else html += step3();
     html += '</main>';
-    html += '<footer><p>离线版 · 全部计算在本机完成 · 不需要连接任何服务器</p>' +
+    html += '<footer><p>离线版 v19 · 全部计算在本机完成 · 不需要连接任何服务器</p>' +
       '<p>数据：角色成长率与职业修正 · 仅适用于随机成长模式</p></footer>';
     app.innerHTML = html;
+    if (keepLeft) { var nextScroll = app.querySelector('.forecast-scroll'); if (nextScroll) nextScroll.scrollLeft = keepLeft; }
     bind();
     if (ui.results) renderResults();
   }
@@ -1497,6 +2083,32 @@ window.FEGAssets = {"portraits":{"PID_カイ":"data:image/webp;base64,UklGRnwTAA
     if (ui.step === 1) bindStep1(app);
     else if (ui.step === 2) bindStep2(app);
     else bindStep3(app);
+  }
+
+  /* 登记当前角色，供「成长规划」里随时切换 */
+  function registerCharacter() {
+    if (!state.records.length) return null;
+    var item = {
+      key: state.route + '|' + state.personId,
+      name: routeName() + ' · ' + person().name,
+      date: new Date().toLocaleString('zh-CN'),
+      state: snapshot()
+    };
+    var list = roster().filter(function (x) { return x.key !== item.key; });
+    list.unshift(item);
+    writeRoster(list);
+    return item;
+  }
+
+  /* 清空「确定种子」整页，开始录入下一位：先登记，不会丢记录 */
+  function nextCharacter() {
+    if (!confirm('开始录入下一位？\n当前内容会登记到「成长规划 → 已录入角色」，不会丢失。')) return;
+    registerCharacter();
+    var route = state.route;
+    state = Object.assign(clone(DEFAULT), { route: route, level: 1 });
+    state.guarantee = autoGuarantee();
+    persist();
+    render();
   }
 
   function bindStep1(app) {
@@ -1555,6 +2167,31 @@ window.FEGAssets = {"portraits":{"PID_カイ":"data:image/webp;base64,UklGRnwTAA
         persist();
       });
     });
+    app.querySelectorAll('[data-rec-job]').forEach(function (sel) {
+      sel.addEventListener('change', function () {
+        var r = Number(sel.getAttribute('data-rec-job'));
+        var cfg = recordCfg(r);
+        cfg = { job: sel.value, ride: '', friend: cfg.friend };
+        state.recCfg[r] = cfg;
+        persist(); render();
+      });
+    });
+    app.querySelectorAll('[data-rec-ride]').forEach(function (sel) {
+      sel.addEventListener('change', function () {
+        var r = Number(sel.getAttribute('data-rec-ride'));
+        var cfg = recordCfg(r);
+        state.recCfg[r] = { job: cfg.job, ride: sel.value, friend: cfg.friend };
+        persist(); render();
+      });
+    });
+    app.querySelectorAll('[data-rec-friend]').forEach(function (sel) {
+      sel.addEventListener('change', function () {
+        var r = Number(sel.getAttribute('data-rec-friend'));
+        var cfg = recordCfg(r);
+        state.recCfg[r] = { job: cfg.job, ride: cfg.ride, friend: Number(sel.value) };
+        persist(); render();
+      });
+    });
     app.querySelectorAll('[data-del]').forEach(function (b) {
       b.addEventListener('click', function () {
         state.records.splice(Number(b.getAttribute('data-del')), 1);
@@ -1563,8 +2200,17 @@ window.FEGAssets = {"portraits":{"PID_カイ":"data:image/webp;base64,UklGRnwTAA
     });
     $('addRow').addEventListener('click', function () {
       state.records.push([0, 0, 0, 0, 0, 0, 0, 0, 0]);
+      var prev = state.recCfg[state.records.length - 2];
+      state.recCfg.push(prev ? { job: prev.job, ride: prev.ride, friend: prev.friend } : { job: state.jobName, ride: state.rideId, friend: state.friend });
       persist(); render();
     });
+    $('removeRow').addEventListener('click', function () {
+      if (!state.records.length) return;
+      state.records.pop();
+      state.recCfg.pop();
+      persist(); render();
+    });
+    $('nextChar').addEventListener('click', nextCharacter);
     $('pasteRows').addEventListener('click', openPasteModal);
 
     var btn = $('searchBtn');
@@ -1582,6 +2228,7 @@ window.FEGAssets = {"portraits":{"PID_カイ":"data:image/webp;base64,UklGRnwTAA
       state.seed = String(rep.endSeed);
       state.level = Math.min(98, state.level + ui.results.events.length);
       state.forecast = null;
+      registerCharacter();
       persist();
       go(2);
       buildForecast();
@@ -1604,6 +2251,111 @@ window.FEGAssets = {"portraits":{"PID_カイ":"data:image/webp;base64,UklGRnwTAA
     if (all) all.addEventListener('click', function () { state.forecastAll = !state.forecastAll; render(); });
     var csv = $('exportCsv');
     if (csv) csv.addEventListener('click', exportCsv);
+
+    var refresh = function () { if (state.forecast) buildForecast(); else render(); };
+
+    app.querySelectorAll('[data-jobstep]').forEach(function (b) {
+      b.addEventListener('click', function () { openStepModal(Number(b.getAttribute('data-jobstep'))); });
+    });
+    app.querySelectorAll('[data-exam-add]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var level = Number(b.getAttribute('data-exam-add'));
+        var step = state.steps[level] || { jobName: state.jobName, rideId: state.rideId, friend: state.friend };
+        step.mode = 'exam';
+        step.probability = step.probability || 70;
+        state.steps[level] = step;
+        persist(); refreshPlan();
+      });
+    });
+    app.querySelectorAll('[data-exam-del]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var level = Number(b.getAttribute('data-exam-del'));
+        var step = state.steps[level] || {};
+        step.mode = 'level';
+        delete step.probability;
+        if (!step.jobName && !step.rideId && !step.friend && !step.priorExams) delete state.steps[level];
+        else state.steps[level] = step;
+        persist(); refreshPlan();
+      });
+    });
+    app.querySelectorAll('[data-pin]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        state.pinLevel = Number(b.getAttribute('data-pin'));
+        persist(); render();
+      });
+    });
+    app.querySelectorAll('[data-prior]').forEach(function (inp) {
+      inp.addEventListener('change', function () {
+        var level = Number(inp.getAttribute('data-prior'));
+        var step = state.steps[level] || {};
+        step.priorExams = clamp(parseInt(inp.value, 10) || 0, 0, 9);
+        state.steps[level] = step;
+        persist(); refreshPlan();
+      });
+    });
+    app.querySelectorAll('[data-detail]').forEach(function (b) {
+      b.addEventListener('click', function () { openDetailModal(Number(b.getAttribute('data-detail'))); });
+    });
+    var tp = $('togglePrior');
+    if (tp) tp.addEventListener('click', function () { state.showPrior = !state.showPrior; persist(); render(); });
+    var showNow = $('showNow');
+    if (showNow) showNow.addEventListener('click', function () {
+      var target = document.getElementById('fc-' + (state.pinLevel || state.level));
+      if (target) { target.scrollIntoView({ block: 'center', behavior: 'smooth' }); target.classList.add('now-row'); }
+    });
+
+    var rosterSel = $('rosterSel');
+    if (rosterSel) rosterSel.addEventListener('change', function (e) {
+      if (!e.target.value) return;
+      var item = roster()[Number(e.target.value)];
+      var loaded = item && normalizeState(item.state);
+      if (!loaded) { alert('这条记录读取失败。'); return; }
+      state = loaded;
+      persist();
+      render();
+      buildForecast();
+    });
+
+    var addChangeBtn = $('addChange');
+    if (addChangeBtn) addChangeBtn.addEventListener('click', function () {
+      var level = clamp(parseInt($('chgLevel').value, 10) || state.level + 1, state.level + 1, 99);
+      var change = { level: level, jobName: $('chgJob').value, rideId: $('chgRide').value, friend: Number($('chgFriend').value) };
+      state.plan = state.plan || { changes: [], exams: [] };
+      state.plan.changes = state.plan.changes.filter(function (c) { return c.level !== level; });
+      state.plan.changes.push(change);
+      state.plan.changes.sort(function (a, b) { return a.level - b.level; });
+      persist();
+      refresh();
+    });
+
+    var addExamBtn = $('addExam');
+    if (addExamBtn) addExamBtn.addEventListener('click', function () {
+      var level = clamp(parseInt($('examLevel').value, 10) || state.level, state.level, 99);
+      var exam = {
+        level: level,
+        probability: clamp(parseInt($('examProb').value, 10) || 70, 1, 100),
+        passed: $('examPassed').value === '1'
+      };
+      state.plan = state.plan || { changes: [], exams: [] };
+      state.plan.exams = state.plan.exams.filter(function (x) { return x.level !== level; });
+      state.plan.exams.push(exam);
+      state.plan.exams.sort(function (a, b) { return a.level - b.level; });
+      persist();
+      refresh();
+    });
+
+    app.querySelectorAll('[data-del-change]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        state.plan.changes.splice(Number(b.getAttribute('data-del-change')), 1);
+        persist(); refresh();
+      });
+    });
+    app.querySelectorAll('[data-del-exam]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        state.plan.exams.splice(Number(b.getAttribute('data-del-exam')), 1);
+        persist(); refresh();
+      });
+    });
   }
 
   function bindStep3(app) {
@@ -1630,10 +2382,32 @@ window.FEGAssets = {"portraits":{"PID_カイ":"data:image/webp;base64,UklGRnwTAA
         render();
       });
     });
+    app.querySelectorAll('[data-roster-load]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var item = roster()[Number(b.getAttribute('data-roster-load'))];
+        var loaded = item && normalizeState(item.state);
+        if (!loaded) { alert('这条记录读取失败。'); return; }
+        state = loaded;
+        persist();
+        go(2);
+        buildForecast();
+      });
+    });
+    app.querySelectorAll('[data-roster-del]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var list = roster();
+        var item = list[Number(b.getAttribute('data-roster-del'))];
+        if (!item) return;
+        if (!confirm('删除「' + item.name + '」的记录？')) return;
+        list.splice(Number(b.getAttribute('data-roster-del')), 1);
+        writeRoster(list);
+        render();
+      });
+    });
   }
 
   /* 调试钩子：便于在控制台排查，不参与界面逻辑 */
-  window.__FEGS = { go: go, render: render, forecast: buildForecast, engine: E, switchRoute: switchRoute };
+  window.__FEGS = { go: go, render: render, forecast: buildForecast, engine: E, switchRoute: switchRoute, next: nextCharacter, toggle: toggleStep };
   Object.defineProperty(window.__FEGS, 'state', { get: function () { return state; } });
 
   /* ------------------------------------------------------------------ 启动 */
@@ -1649,6 +2423,15 @@ window.FEGAssets = {"portraits":{"PID_カイ":"data:image/webp;base64,UklGRnwTAA
   }
 })();
 
+</script>
+
+<script>
+  // 只在 https 下注册离线缓存（GitHub Pages 等静态托管）；本地文件自动跳过。
+  if ('serviceWorker' in navigator && location.protocol === 'https:') {
+    window.addEventListener('load', function () {
+      navigator.serviceWorker.register('./sw.js').catch(function () { /* 单文件部署时没有 sw.js，忽略 */ });
+    });
+  }
 </script>
 </body>
 </html>
