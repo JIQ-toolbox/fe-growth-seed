@@ -1,6 +1,6 @@
 /* 离线缓存：联网时优先生效最新页面，断网时回退到最后一次成功的版本 */
 const CACHE = 'fegs-v1';
-const ASSETS = ['./', './index.html', './manifest.webmanifest'];
+const ASSETS = ['./', './index.html', './manifest.webmanifest', './icon.svg', './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', event => {
   event.waitUntil(

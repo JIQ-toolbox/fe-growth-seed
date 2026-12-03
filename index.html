@@ -11,6 +11,8 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="成长种子">
 <link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
 <title>成长种子 · 万缕千丝</title>
 <script>
   // 任何脚本错误都直接显示在页面上，避免只看到一片空白。
@@ -1106,7 +1108,7 @@ window.FEGAssets = {"portraits":{"PID_カイ":"data:image/webp;base64,UklGRnwTAA
       '<header class="topbar"><div class="brand">' +
       '<svg viewBox="0 0 32 40" fill="currentColor" aria-hidden="true"><path d="M16 3C13 14 10 17 2 20c8 3 11 6 14 17 3-11 6-14 14-17C22 17 19 14 16 3Z"/></svg>' +
       '<div><h1>成长种子</h1><p>万缕千丝 · 离线凹点助手</p></div>' +
-      '<span class="spacer"></span><span class="offline-badge">v21 · 离线</span>' +
+      '<span class="spacer"></span><span class="offline-badge">v22 · 离线</span>' +
       '</div></header>';
   }
 
@@ -2064,7 +2066,7 @@ window.FEGAssets = {"portraits":{"PID_カイ":"data:image/webp;base64,UklGRnwTAA
     else if (ui.step === 2) html += step2();
     else html += step3();
     html += '</main>';
-    html += '<footer><p>离线版 v21 · 全部计算在本机完成 · 不需要连接任何服务器</p>' +
+    html += '<footer><p>离线版 v22 · 全部计算在本机完成 · 不需要连接任何服务器</p>' +
       '<p>数据：角色成长率与职业修正 · 仅适用于随机成长模式</p></footer>';
     app.innerHTML = html;
     if (keepLeft) { var nextScroll = app.querySelector('.forecast-scroll'); if (nextScroll) nextScroll.scrollLeft = keepLeft; }
