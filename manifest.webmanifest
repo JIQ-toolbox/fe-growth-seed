@@ -1,0 +1,20 @@
+{
+  "name": "成长种子 · 万缕千丝",
+  "short_name": "成长种子",
+  "description": "离线反推成长乱数种子，推演后续升级加点",
+  "lang": "zh-CN",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f6f1e6",
+  "theme_color": "#1b2f4a",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "type": "image/svg+xml",
+      "sizes": "any",
+      "purpose": "any maskable"
+    }
+  ]
+}
