@@ -1079,6 +1079,21 @@ window.FEGAssets = {"portraits":{"PID_カイ":"data:image/webp;base64,UklGRnwTAA
     return growthAt(state.level + i, custom ? { jobName: c.job, rideId: c.ride, friend: c.friend } : null).growth;
   }
   function stepCfg(level) { return (state.steps && state.steps[level]) || null; }
+  /* 某一级“考试跳过”的次数：0 = 正常升级；每跳过 1 次 = 丢掉这次加点，换下一个种子再看 */
+  function skipCount(step) {
+    if (!step) return 0;
+    if (typeof step.skips === 'number') return Math.max(0, Math.min(9, step.skips));
+    return step.mode === 'exam' ? 1 : 0;   /* 兼容旧存档 */
+  }
+  function setSkipCount(level, n) {
+    var step = state.steps[level] || {};
+    n = Math.max(0, Math.min(9, n));
+    step.skips = n;
+    step.mode = n > 0 ? 'exam' : 'level';
+    if (!n && !step.jobName && !step.rideId && !step.friend && !step.priorExams) delete state.steps[level];
+    else state.steps[level] = step;
+    persist(); refreshPlan();
+  }
   /* 从起始等级走到 level，算出这一级实际生效的职业/坐骑 */
   function cfgAt(level) {
     var cfg = { jobName: state.jobName, rideId: state.rideId, friend: state.friend };
@@ -1108,7 +1123,7 @@ window.FEGAssets = {"portraits":{"PID_カイ":"data:image/webp;base64,UklGRnwTAA
       '<header class="topbar"><div class="brand">' +
       '<svg viewBox="0 0 32 40" fill="currentColor" aria-hidden="true"><path d="M16 3C13 14 10 17 2 20c8 3 11 6 14 17 3-11 6-14 14-17C22 17 19 14 16 3Z"/></svg>' +
       '<div><h1>成长种子</h1><p>万缕千丝 · 离线凹点助手</p></div>' +
-      '<span class="spacer"></span><span class="offline-badge">v22 · 离线</span>' +
+      '<span class="spacer"></span><span class="offline-badge">v28 · 离线</span>' +
       '</div></header>';
   }
 
@@ -1598,14 +1613,18 @@ window.FEGAssets = {"portraits":{"PID_カイ":"data:image/webp;base64,UklGRnwTAA
       var row = rows[i];
       var level = row.level;
       var step = stepCfg(level) || {};
-      var isExam = step.mode === 'exam';
-      var examToggle = '<button class="switchbtn on" type="button" data-exam-del="' + level + '"><i></i><span>考试跳过</span></button>';
-      var normalToggle = '<button class="switchbtn" type="button" data-exam-add="' + level + '"><i></i><span>正常升级</span></button>';
+      var skips = skipCount(step);
+      var isExam = skips > 0;
+      var skipTitle = '第 ' + level + ' 级：跳过这次加点，换下一个种子再看';
+      var examToggle = '<button class="switchbtn on" type="button" data-skip-add="' + level + '" title="' + skipTitle + '（已跳过 ' + skips + ' 次，再点一次再加一跳）"><i></i><span>考试跳过</span></button>';
+      var normalToggle = '<button class="switchbtn" type="button" data-skip-add="' + level + '" title="' + skipTitle + '"><i></i><span>正常升级</span></button>';
       var rowToggle = isExam ? examToggle : normalToggle;
+      var undoSkip = isExam ? '<button class="link" type="button" data-skip-del="' + level + '" title="撤销第 ' + level + ' 级最近一次跳过">撤销</button>' : '';
       if (row.kind === 'exam') {
+        /* 考试记录行：等级栏留空（它不占等级），也不放开关，等级列因此永远是连续的 */
         var ecells = '<td class="pin"></td>' +
-          '<td class="lv">' + level + '级</td>' +
-          '<td>' + examToggle + '</td>' +
+          '<td class="lv"></td>' +
+          '<td></td>' +
           '<td class="jobcell"><button class="jobpill tier-' + tierOf(row.jobName) + '" type="button" data-jobstep="' + level + '">' + esc(row.jobName || '') + '</button></td>' +
           '<td class="ridecell"><button class="ridepill" type="button" data-jobstep="' + level + '">' + esc(row.rideName || '') + '</button></td>' +
           (state.showPrior ? '<td class="prior">' + (step.priorExams || 0) + '</td>' : '');
@@ -1617,12 +1636,12 @@ window.FEGAssets = {"portraits":{"PID_カイ":"data:image/webp;base64,UklGRnwTAA
           '<td class="guard">' + (row.rounds > 1 ? '重抽' + (row.rounds - 1) + '次' : '自然成长') + '</td>' +
           '<td class="judge">' + row.rollPct.toFixed(1) + '%</td>' +
           '<td class="seedcell">' + hex(row.seedBefore) + '</td>';
-        body += '<tr class="exam-row" id="fc-' + level + '-exam">' + ecells + '</tr>';
+        body += '<tr class="exam-row" id="fc-' + level + '-exam-' + i + '">' + ecells + '</tr>';
         continue;
       }
       var cells = '<td class="pin"><button class="pinbtn' + (level === (state.pinLevel || state.level) ? ' on' : '') + '" type="button" data-pin="' + level + '" aria-label="设为当前位置">🔖</button></td>';
       cells += '<td class="lv">' + level + '→' + (level + 1) + '</td>';
-      cells += '<td>' + normalToggle + '</td>';
+      cells += '<td>' + rowToggle + undoSkip + '</td>';
       cells += '<td class="jobcell"><button class="jobpill tier-' + tierOf(row.jobName) + '" type="button" data-jobstep="' + level + '">' + esc(row.jobName || '') + '</button></td>';
       cells += '<td class="ridecell"><button class="ridepill" type="button" data-jobstep="' + level + '">' + esc(row.rideName || '下马') + '</button></td>';
       if (state.showPrior) cells += '<td class="prior"><input class="miniinput" type="number" inputmode="numeric" min="0" max="9" data-prior="' + level + '" value="' + (step.priorExams || 0) + '"></td>';
@@ -1681,7 +1700,7 @@ window.FEGAssets = {"portraits":{"PID_カイ":"data:image/webp;base64,UklGRnwTAA
       '<th>合计</th><th>保底过程</th><th>考试判定</th><th>本步前种子</th></tr></thead>' +
       '<tbody>' + body + '</tbody></table></div>' +
       (rows.length ? '<div class="actions"><button class="ghost" id="exportCsv" type="button">导出 CSV</button></div>' : '') +
-      '<p class="hint" style="margin-top:8px">点「步骤」切换正常升级 / 考试跳过；点书签把该级设为当前位置；「考试判定」是这一步考试所需的最低成功率。</p>' +
+      '<p class="hint" style="margin-top:8px">点「步骤」的「考试跳过」= 这次加点作废、换下一个种子再看。可以连续点：每点一次就在本行上方多出一行等级栏留空的记录（那次作废的加点），最下面那行才是当前用的这次；点「撤销」退回一跳。等级列仍然连续。</p>' +
       '</section>';
   }
 
@@ -1707,10 +1726,11 @@ window.FEGAssets = {"portraits":{"PID_カイ":"data:image/webp;base64,UklGRnwTAA
       var seedBefore = cur;
       var judge = E.simulateExam(cur, 0);
 
-      var isExam = step.mode === 'exam';
       var custom = cfg.jobName !== state.jobName || cfg.rideId !== state.rideId || cfg.friend !== state.friend;
       var growth = growthAt(lv, custom ? cfg : null).growth;
-      if (isExam) {
+      var skips = skipCount(step);
+      for (var s = 0; s < skips; s++) {
+        /* 跳过第 s+1 次：这次加点作废，按当前种子给出它的加点，再换下一个种子 */
         var skipped = E.simulateLevel(cur, growth, state.guarantee, room);
         var sGains = [], sSum = 0;
         for (var sg = 0; sg < 9; sg++) { sGains.push(skipped.gains[sg]); sSum += skipped.gains[sg]; }
@@ -1740,18 +1760,11 @@ window.FEGAssets = {"portraits":{"PID_カイ":"data:image/webp;base64,UklGRnwTAA
   }
 
   function toggleStep(level) {
+    /* 对外接口：每调用一次加一跳（0 → 1 → 2 …，到 9 封顶） */
     var step = state.steps[level] || {};
-    if (step.mode === 'exam') {
-      step.mode = 'level';
-      delete step.probability;
-    } else {
-      step.mode = 'exam';
-      step.probability = step.probability || 70;
-    }
-    if (!step.jobName && !step.rideId && !step.friend && !step.priorExams && step.mode === 'level') delete state.steps[level];
-    else state.steps[level] = step;
-    persist();
-    refreshPlan();
+    step.probability = step.probability || 70;
+    state.steps[level] = step;
+    setSkipCount(level, skipCount(step) + 1);
   }
 
   function openStepModal(level) {
@@ -1760,7 +1773,7 @@ window.FEGAssets = {"portraits":{"PID_カイ":"data:image/webp;base64,UklGRnwTAA
     var step = stepCfg(level) || {};
     var effective = cfgAt(level);
     var chosen = {
-      mode: step.mode === 'exam' ? 'exam' : 'level',
+      mode: skipCount(step) > 0 ? 'exam' : 'level',
       probability: step.probability || 70,
       jobName: effective.jobName,
       rideId: effective.rideId,
@@ -1855,6 +1868,7 @@ window.FEGAssets = {"portraits":{"PID_カイ":"data:image/webp;base64,UklGRnwTAA
     document.getElementById('smSave').addEventListener('click', function () {
       state.steps[level] = {
         mode: chosen.mode,
+        skips: chosen.mode === 'exam' ? 1 : 0,
         probability: clamp(parseInt(document.getElementById('smProb').value, 10) || 70, 1, 100),
         jobName: chosen.jobName,
         rideId: chosen.rideId,
@@ -2059,19 +2073,27 @@ window.FEGAssets = {"portraits":{"PID_カイ":"data:image/webp;base64,UklGRnwTAA
   /* ------------------------------------------------------------------ 渲染 */
   function render() {
     var app = document.getElementById('app');
+    /* 重新渲染前记住表格的滚动位置（两个方向），以及页面本身的滚动位置 */
     var prevScroll = app.querySelector('.forecast-scroll');
     var keepLeft = prevScroll ? prevScroll.scrollLeft : 0;
+    var keepTop = prevScroll ? prevScroll.scrollTop : 0;
+    var keepWinY = (window.pageYOffset != null) ? window.pageYOffset : (document.documentElement && document.documentElement.scrollTop) || 0;
     var html = header() + stepsBar() + '<main>';
     if (ui.step === 1) html += step1();
     else if (ui.step === 2) html += step2();
     else html += step3();
     html += '</main>';
-    html += '<footer><p>离线版 v22 · 全部计算在本机完成 · 不需要连接任何服务器</p>' +
+    html += '<footer><p>离线版 v28 · 全部计算在本机完成 · 不需要连接任何服务器</p>' +
       '<p>数据：角色成长率与职业修正 · 仅适用于随机成长模式</p></footer>';
     app.innerHTML = html;
-    if (keepLeft) { var nextScroll = app.querySelector('.forecast-scroll'); if (nextScroll) nextScroll.scrollLeft = keepLeft; }
+    var nextScroll = app.querySelector('.forecast-scroll');
+    if (nextScroll) {
+      if (keepLeft) nextScroll.scrollLeft = keepLeft;
+      if (keepTop) nextScroll.scrollTop = keepTop;
+    }
     bind();
     if (ui.results) renderResults();
+    if (keepWinY && window.scrollTo) window.scrollTo(0, keepWinY);
   }
 
   function go(step) {
@@ -2264,25 +2286,19 @@ window.FEGAssets = {"portraits":{"PID_カイ":"data:image/webp;base64,UklGRnwTAA
     app.querySelectorAll('[data-jobstep]').forEach(function (b) {
       b.addEventListener('click', function () { openStepModal(Number(b.getAttribute('data-jobstep'))); });
     });
-    app.querySelectorAll('[data-exam-add]').forEach(function (b) {
+    app.querySelectorAll('[data-skip-add]').forEach(function (b) {
       b.addEventListener('click', function () {
-        var level = Number(b.getAttribute('data-exam-add'));
+        var level = Number(b.getAttribute('data-skip-add'));
         var step = state.steps[level] || { jobName: state.jobName, rideId: state.rideId, friend: state.friend };
-        step.mode = 'exam';
         step.probability = step.probability || 70;
         state.steps[level] = step;
-        persist(); refreshPlan();
+        setSkipCount(level, skipCount(step) + 1);   /* 每点一次加一跳，可以连续跳 */
       });
     });
-    app.querySelectorAll('[data-exam-del]').forEach(function (b) {
+    app.querySelectorAll('[data-skip-del]').forEach(function (b) {
       b.addEventListener('click', function () {
-        var level = Number(b.getAttribute('data-exam-del'));
-        var step = state.steps[level] || {};
-        step.mode = 'level';
-        delete step.probability;
-        if (!step.jobName && !step.rideId && !step.friend && !step.priorExams) delete state.steps[level];
-        else state.steps[level] = step;
-        persist(); refreshPlan();
+        var level = Number(b.getAttribute('data-skip-del'));
+        setSkipCount(level, skipCount(state.steps[level]) - 1);   /* 撤销最近一次跳过 */
       });
     });
     app.querySelectorAll('[data-pin]').forEach(function (b) {
