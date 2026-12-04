@@ -456,6 +456,15 @@ table.forecast tr:nth-child(even) td.lv { background: var(--surface); }
 table.forecast tr.exam-row td { border-radius: 8px; }
 
 table.forecast tr.now-row td { background: rgba(201,162,39,.16); }
+/* 当前位置那一行整体描边，从整张表里跳出来 */
+table.forecast tr.now-row td {
+  background: #fbf2d6;
+  border-top: 2px solid var(--gold-ink);
+  border-bottom: 2px solid var(--gold-ink);
+}
+table.forecast tr.now-row td.pin { border-left: 2px solid var(--gold-ink); }
+table.forecast tr.now-row td.seedcell { border-right: 2px solid var(--gold-ink); }
+.link.on { color: var(--navy); font-weight: 600; text-decoration: none; }
 table.forecast td.jobcell, table.forecast td.ridecell { padding: 2px; }
 table.forecast td.guard, table.forecast td.judge { font-size: 10px; color: var(--muted); }
 
@@ -915,12 +924,12 @@ window.FEGAssets = {"portraits":{"PID_カイ":"data:image/webp;base64,UklGRnwTAA
     records: [],
     recCfg: [],
     steps: {},
-    showPrior: false,
     pinLevel: null,
     seed: '',
     plan: { changes: [], exams: [] },
     forecast: null,
-    forecastAll: false
+    forecastAll: false,
+    hideBefore: false
   };
 
   var state = loadDraft() || clone(DEFAULT);
@@ -1184,7 +1193,7 @@ window.FEGAssets = {"portraits":{"PID_カイ":"data:image/webp;base64,UklGRnwTAA
       '<header class="topbar"><div class="brand">' +
       '<svg viewBox="0 0 32 40" fill="currentColor" aria-hidden="true"><path d="M16 3C13 14 10 17 2 20c8 3 11 6 14 17 3-11 6-14 14-17C22 17 19 14 16 3Z"/></svg>' +
       '<div><h1>成长种子</h1><p>万缕千丝 · 离线凹点助手</p></div>' +
-      '<span class="spacer"></span><span class="offline-badge">v30 · 离线</span>' +
+      '<span class="spacer"></span><span class="offline-badge">v31 · 离线</span>' +
       '</div></header>';
   }
 
@@ -1664,11 +1673,21 @@ window.FEGAssets = {"portraits":{"PID_カイ":"data:image/webp;base64,UklGRnwTAA
 
   function step2() {
     var p = person(), j = job(), r = ride();
-    var rows = state.forecast ? state.forecast.rows : [];
+    var allRows = state.forecast ? state.forecast.rows : [];
+    var posLevel = state.pinLevel || state.level;      /* 当前位置：书签位置，没书签就是起始等级 */
+    var first = 0;
+    if (state.hideBefore && allRows.length) {
+      first = allRows.length;
+      for (var fi = 0; fi < allRows.length; fi++) {
+        /* 从当前位置那一级开始，且从「等级行」起算，保证下一级的数据就在第一行 */
+        if (allRows[fi].kind === 'level' && allRows[fi].level >= posLevel) { first = fi; break; }
+      }
+    }
+    var rows = first ? allRows.slice(first) : allRows;
     var count = state.forecastAll ? rows.length : Math.min(rows.length, 24);
     var body = '';
-    if (!rows.length) {
-      body = '<tr><td colspan="' + (state.showPrior ? 19 : 18) + '" style="padding:18px 6px;color:#8d8674;font-size:12.5px">填入种子与等级，点「推演」查看后续升级。</td></tr>';
+    if (!allRows.length) {
+      body = '<tr><td colspan="18" style="padding:18px 6px;color:#8d8674;font-size:12.5px">填入种子与等级，点「推演」查看后续升级。</td></tr>';
     }
     for (var i = 0; i < count; i++) {
       var row = rows[i];
@@ -1687,8 +1706,7 @@ window.FEGAssets = {"portraits":{"PID_カイ":"data:image/webp;base64,UklGRnwTAA
           '<td class="lv"></td>' +
           '<td></td>' +
           '<td class="jobcell"><button class="jobpill tier-' + tierOf(row.jobName) + '" type="button" data-jobstep="' + level + '">' + esc(row.jobName || '') + '</button></td>' +
-          '<td class="ridecell"><button class="ridepill" type="button" data-jobstep="' + level + '">' + esc(row.rideName || '') + '</button></td>' +
-          (state.showPrior ? '<td class="prior">' + (step.priorExams || 0) + '</td>' : '');
+          '<td class="ridecell"><button class="ridepill" type="button" data-jobstep="' + level + '">' + esc(row.rideName || '') + '</button></td>';
         for (var ek = 0; ek < 9; ek++) {
           var ekey = ORDER[ek];
           ecells += '<td class="stat st-' + ekey + (row.gains[ekey] ? ' got' : '') + '"><span class="bub">' + (row.gains[ekey] ? '+' + row.gains[ekey] : '') + '</span></td>';
@@ -1705,7 +1723,6 @@ window.FEGAssets = {"portraits":{"PID_カイ":"data:image/webp;base64,UklGRnwTAA
       cells += '<td>' + rowToggle + undoSkip + '</td>';
       cells += '<td class="jobcell"><button class="jobpill tier-' + tierOf(row.jobName) + '" type="button" data-jobstep="' + level + '">' + esc(row.jobName || '') + '</button></td>';
       cells += '<td class="ridecell"><button class="ridepill" type="button" data-jobstep="' + level + '">' + esc(row.rideName || '下马') + '</button></td>';
-      if (state.showPrior) cells += '<td class="prior"><input class="miniinput" type="number" inputmode="numeric" min="0" max="9" data-prior="' + level + '" value="' + (step.priorExams || 0) + '"></td>';
       for (var fk = 0; fk < 9; fk++) {
         var k = ORDER[fk];
         var v = row.gains[k];
@@ -1768,13 +1785,12 @@ window.FEGAssets = {"portraits":{"PID_カイ":"data:image/webp;base64,UklGRnwTAA
 
       '<section class="card">' +
       '<div class="card-head"><h2>升级推演</h2>' +
-      '<button class="link" id="togglePrior" type="button">' + (state.showPrior ? '隐藏此前考试' : '显示此前考试') + '</button>' +
-      (rows.length ? '<button class="link" id="showNow" type="button">回到当前位置</button>' : '') +
+      (allRows.length ? '<button class="link' + (state.hideBefore ? ' on' : '') + '" id="toggleHide" type="button" title="只显示当前位置及之后的行，点「位置」改变当前位置时实时跟随">' + (state.hideBefore ? '显示全部' : '隐藏上方') + '</button>' : '') +
       (rows.length ? '<button class="link" id="toggleAll" type="button">' + (state.forecastAll ? '只看 24 级' : '展开到 99 级') + '</button>' : '') +
       '</div>' +
       (rows.length ? '<div class="chips">' + chips + '</div>' : '') +
       '<div class="table-scroll forecast-scroll"><table class="forecast">' +
-      '<thead><tr><th class="pin">位置</th><th class="lv">等级</th><th>步骤</th><th>本次职业</th><th>坐骑</th>' + (state.showPrior ? '<th>此前考试</th>' : '') +
+      '<thead><tr><th class="pin">位置</th><th class="lv">等级</th><th>步骤</th><th>本次职业</th><th>坐骑</th>' +
       ORDER.map(function (i) { return '<th class="st-' + i + '">' + SHORT[i] + '</th>'; }).join('') +
       '<th>合计</th><th>保底过程</th><th>考试判定</th><th>本步前种子</th></tr></thead>' +
       '<tbody>' + body + '</tbody></table></div>' +
@@ -2184,7 +2200,7 @@ window.FEGAssets = {"portraits":{"PID_カイ":"data:image/webp;base64,UklGRnwTAA
     else if (ui.step === 2) html += step2();
     else html += step3();
     html += '</main>';
-    html += '<footer><p>离线版 v30 · 全部计算在本机完成 · 不需要连接任何服务器</p>' +
+    html += '<footer><p>离线版 v31 · 全部计算在本机完成 · 不需要连接任何服务器</p>' +
       '<p>数据：角色成长率与职业修正 · 仅适用于随机成长模式</p></footer>';
     app.innerHTML = html;
     var nextScroll = app.querySelector('.forecast-scroll');
@@ -2382,6 +2398,13 @@ window.FEGAssets = {"portraits":{"PID_カイ":"data:image/webp;base64,UklGRnwTAA
     $('forecastBtn').addEventListener('click', buildForecast);
     var all = $('toggleAll');
     if (all) all.addEventListener('click', function () { state.forecastAll = !state.forecastAll; render(); });
+    var hideBtn = $('toggleHide');
+    if (hideBtn) hideBtn.addEventListener('click', function () {
+      state.hideBefore = !state.hideBefore;
+      persist();
+      render();
+      if (state.hideBefore) { var sc = document.querySelector('.forecast-scroll'); if (sc) sc.scrollTop = 0; }
+    });
     var csv = $('exportCsv');
     if (csv) csv.addEventListener('click', exportCsv);
 
@@ -2410,26 +2433,12 @@ window.FEGAssets = {"portraits":{"PID_カイ":"data:image/webp;base64,UklGRnwTAA
       b.addEventListener('click', function () {
         state.pinLevel = Number(b.getAttribute('data-pin'));
         persist(); render();
-      });
-    });
-    app.querySelectorAll('[data-prior]').forEach(function (inp) {
-      inp.addEventListener('change', function () {
-        var level = Number(inp.getAttribute('data-prior'));
-        var step = state.steps[level] || {};
-        step.priorExams = clamp(parseInt(inp.value, 10) || 0, 0, 9);
-        state.steps[level] = step;
-        persist(); refreshPlan();
+        /* 隐藏上方时，改位置后让新的第一行贴在顶部 */
+        if (state.hideBefore) { var sc = document.querySelector('.forecast-scroll'); if (sc) sc.scrollTop = 0; }
       });
     });
     app.querySelectorAll('[data-detail]').forEach(function (b) {
       b.addEventListener('click', function () { openDetailModal(Number(b.getAttribute('data-detail'))); });
-    });
-    var tp = $('togglePrior');
-    if (tp) tp.addEventListener('click', function () { state.showPrior = !state.showPrior; persist(); render(); });
-    var showNow = $('showNow');
-    if (showNow) showNow.addEventListener('click', function () {
-      var target = document.getElementById('fc-' + (state.pinLevel || state.level));
-      if (target) { target.scrollIntoView({ block: 'center', behavior: 'smooth' }); target.classList.add('now-row'); }
     });
 
     /* 切换角色：先选路线，再点人物 */
