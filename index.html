@@ -645,6 +645,7 @@ tr.done td { opacity: .55; }
 .profitem { display: inline-flex; align-items: center; gap: 3px; margin-right: 6px; }
 .sk-line { margin-top: 2px; }
 .wicon, .micon { border-radius: 6px; }
+.map-error { margin: 8px 0; padding: 12px; border: 1px dashed var(--red); border-radius: 8px; color: var(--red); font-size: 13px; background: rgba(143,47,47,.05); }
 
 </style>
 </head>
@@ -1336,7 +1337,7 @@ window.FEGAssets = {"portraits":{"PID_カイ":"data:image/webp;base64,UklGRnwTAA
       '<header class="topbar"><div class="brand">' +
       '<svg viewBox="0 0 32 40" fill="currentColor" aria-hidden="true"><path d="M16 3C13 14 10 17 2 20c8 3 11 6 14 17 3-11 6-14 14-17C22 17 19 14 16 3Z"/></svg>' +
       '<div><h1>成长种子</h1><p>万缕千丝 · 离线凹点助手</p></div>' +
-      '<span class="spacer"></span><span class="offline-badge">v72 · 离线</span>' +
+      '<span class="spacer"></span><span class="offline-badge">v73 · 离线</span>' +
       '</div>' + tabs + '</header>';
   }
 
@@ -2810,7 +2811,7 @@ CLASS_ICONS["剑客"] = 'data:image/webp;base64,UklGRuwMAABXRUJQVlA4TN8MAAAvwoAw
       '</div>' +
       '<div class="map-viewport" id="mapView">' +
       '<div class="map-stage" id="mapStage" style="transform: translate(' + tx + 'px,' + ty + 'px) scale(' + scale + ')">' +
-      '<img src="' + MAP_IMG + '" alt="世界地图" draggable="false" onerror="this.outerHTML=\'<div style=\"padding:24px;color:#1b2f4a;font:14px sans-serif\">地图图片 map.webp 未找到，请确认它与 index.html 在同一目录。</div>\'">' +
+      '<img src="' + MAP_IMG + '" alt="世界地图" draggable="false">' +
       '</div></div>' +
       '</section>';
   }
@@ -2860,6 +2861,18 @@ CLASS_ICONS["剑客"] = 'data:image/webp;base64,UklGRuwMAABXRUJQVlA4TN8MAAAvwoAw
   }
 
   function bindMap(app) {
+    var img = app.querySelector('#mapStage img');
+    if (img) img.addEventListener('error', function () {
+      var box = document.getElementById('mapError');
+      if (!box) {
+        box = document.createElement('div');
+        box.id = 'mapError';
+        box.className = 'map-error';
+        box.textContent = '地图图片 map.webp 未找到，请确认它与 index.html 在同一目录。';
+        var view = document.getElementById('mapView');
+        if (view && view.parentNode) view.parentNode.insertBefore(box, view);
+      }
+    });
     var view = document.getElementById('mapView');
     var stage = document.getElementById('mapStage');
     var zi = document.getElementById('mapZoomIn');
@@ -2917,7 +2930,7 @@ CLASS_ICONS["剑客"] = 'data:image/webp;base64,UklGRuwMAABXRUJQVlA4TN8MAAAvwoAw
       else html += step3();
     }
     html += '</main>';
-    html += '<footer><p>离线版 v72 · 全部计算在本机完成 · 不需要连接任何服务器</p>' +
+    html += '<footer><p>离线版 v73 · 全部计算在本机完成 · 不需要连接任何服务器</p>' +
       '<p>数据：角色成长率与职业修正 · 仅适用于随机成长模式</p></footer>';
     app.innerHTML = html;
     var nextScroll = app.querySelector('.forecast-scroll');
