@@ -646,6 +646,7 @@ tr.done td { opacity: .55; }
 .sk-line { margin-top: 2px; }
 .wicon, .micon { border-radius: 6px; }
 .map-error { margin: 8px 0; padding: 12px; border: 1px dashed var(--red); border-radius: 8px; color: var(--red); font-size: 13px; background: rgba(143,47,47,.05); }
+.map-viewport { touch-action: none; }
 
 </style>
 </head>
@@ -1337,7 +1338,7 @@ window.FEGAssets = {"portraits":{"PID_カイ":"data:image/webp;base64,UklGRnwTAA
       '<header class="topbar"><div class="brand">' +
       '<svg viewBox="0 0 32 40" fill="currentColor" aria-hidden="true"><path d="M16 3C13 14 10 17 2 20c8 3 11 6 14 17 3-11 6-14 14-17C22 17 19 14 16 3Z"/></svg>' +
       '<div><h1>成长种子</h1><p>万缕千丝 · 离线凹点助手</p></div>' +
-      '<span class="spacer"></span><span class="offline-badge">v73 · 离线</span>' +
+      '<span class="spacer"></span><span class="offline-badge">v75 · 离线</span>' +
       '</div>' + tabs + '</header>';
   }
 
@@ -2797,12 +2798,15 @@ CLASS_ICONS["剑客"] = 'data:image/webp;base64,UklGRuwMAABXRUJQVlA4TN8MAAAvwoAw
     try { localStorage.setItem('fegs.mapmarks.v1', JSON.stringify(list)); } catch (e) { /* ignore */ }
   }
 
+  var MAP_SCALE_DEFAULT = 4;
+  var MAP_SCALE_MAX = 6;
+
   function stepMap() {
-    var scale = ui.mapScale || 1;
+    var scale = ui.mapScale || MAP_SCALE_DEFAULT;
     var tx = ui.mapX || 0, ty = ui.mapY || 0;
     return '' +
       '<section class="card">' +
-      '<div class="card-head"><h2>世界地图</h2><span class="hint">拖动平移 · 滚轮或按钮缩放</span></div>' +
+      '<div class="card-head"><h2>世界地图</h2><span class="hint">拖动平移 · 滚轮/双指缩放（以指针为中心）</span></div>' +
       '<div class="map-tools">' +
       '<button class="ghost" type="button" id="mapZoomOut">－</button>' +
       '<button class="ghost" type="button" id="mapZoomIn">＋</button>' +
@@ -2869,47 +2873,111 @@ CLASS_ICONS["剑客"] = 'data:image/webp;base64,UklGRuwMAABXRUJQVlA4TN8MAAAvwoAw
         box.id = 'mapError';
         box.className = 'map-error';
         box.textContent = '地图图片 map.webp 未找到，请确认它与 index.html 在同一目录。';
-        var view = document.getElementById('mapView');
-        if (view && view.parentNode) view.parentNode.insertBefore(box, view);
+        var view0 = document.getElementById('mapView');
+        if (view0 && view0.parentNode) view0.parentNode.insertBefore(box, view0);
       }
     });
+
     var view = document.getElementById('mapView');
     var stage = document.getElementById('mapStage');
+    var label = document.getElementById('mapZoomLabel');
+    if (!view || !stage) return;
+
+    function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+    function paint() {
+      stage.style.transform = 'translate(' + ui.mapX + 'px,' + ui.mapY + 'px) scale(' + ui.mapScale + ')';
+      if (label) label.textContent = Math.round(ui.mapScale * 100) + '%';
+    }
+    function zoomAt(factor, px, py) {
+      var old = ui.mapScale;
+      var next = clamp(old * factor, 1, MAP_SCALE_MAX);
+      if (next === old) return;
+      var k = next / old;
+      ui.mapX = px - (px - ui.mapX) * k;
+      ui.mapY = py - (py - ui.mapY) * k;
+      ui.mapScale = next;
+      paint();
+    }
+    function center() {
+      var vw = view.clientWidth, vh = view.clientHeight;
+      var w = vw, h = vh;
+      if (img && img.naturalWidth) h = vw * img.naturalHeight / img.naturalWidth;
+      ui.mapScale = MAP_SCALE_DEFAULT;
+      ui.mapX = (vw - w * ui.mapScale) / 2;
+      ui.mapY = (vh - h * ui.mapScale) / 2;
+      paint();
+    }
+
+    if (!ui.mapScale) { ui.mapScale = MAP_SCALE_DEFAULT; center(); }
+    else paint();
+
     var zi = document.getElementById('mapZoomIn');
-    if (zi) zi.addEventListener('click', function () {
-      ui.mapScale = Math.min(4, (ui.mapScale || 1) * 1.25);
-      render();
-    });
+    if (zi) zi.addEventListener('click', function () { zoomAt(1.25, view.clientWidth / 2, view.clientHeight / 2); });
     var zo = document.getElementById('mapZoomOut');
-    if (zo) zo.addEventListener('click', function () {
-      ui.mapScale = Math.max(1, (ui.mapScale || 1) / 1.25);
-      if (ui.mapScale <= 1.01) { ui.mapX = 0; ui.mapY = 0; }
-      render();
-    });
+    if (zo) zo.addEventListener('click', function () { zoomAt(1 / 1.25, view.clientWidth / 2, view.clientHeight / 2); });
     var rs = document.getElementById('mapReset');
-    if (rs) rs.addEventListener('click', function () { ui.mapScale = 1; ui.mapX = 0; ui.mapY = 0; render(); });
-    if (!view) return;
+    if (rs) rs.addEventListener('click', center);
+
     view.addEventListener('wheel', function (e) {
       e.preventDefault();
-      var s = ui.mapScale || 1;
-      ui.mapScale = Math.max(1, Math.min(4, s * (e.deltaY < 0 ? 1.15 : 1 / 1.15)));
-      if (ui.mapScale <= 1.01) { ui.mapX = 0; ui.mapY = 0; }
-      render();
+      var r = view.getBoundingClientRect();
+      zoomAt(e.deltaY < 0 ? 1.15 : 1 / 1.15, e.clientX - r.left, e.clientY - r.top);
     }, { passive: false });
+
+    var pointers = new Map();
     var dragging = false, sx = 0, sy = 0, bx = 0, by = 0;
+    var pinchDist = 0, pinchMid = null;
+
     view.addEventListener('pointerdown', function (e) {
-      dragging = true; sx = e.clientX; sy = e.clientY;
-      bx = ui.mapX || 0; by = ui.mapY || 0;
-      if (view.setPointerCapture) view.setPointerCapture(e.pointerId);
+      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (view.setPointerCapture) try { view.setPointerCapture(e.pointerId); } catch (err) {}
+      if (pointers.size === 1) {
+        dragging = true; sx = e.clientX; sy = e.clientY;
+        bx = ui.mapX; by = ui.mapY;
+      } else if (pointers.size === 2) {
+        dragging = false;
+        var p = [...pointers.values()];
+        pinchDist = Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y);
+        pinchMid = { x: (p[0].x + p[1].x) / 2, y: (p[0].y + p[1].y) / 2 };
+      }
     });
+
     view.addEventListener('pointermove', function (e) {
+      if (!pointers.has(e.pointerId)) return;
+      pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (pointers.size === 2) {
+        var p = [...pointers.values()];
+        var d = Math.hypot(p[0].x - p[1].x, p[0].y - p[1].y);
+        var mid = { x: (p[0].x + p[1].x) / 2, y: (p[0].y + p[1].y) / 2 };
+        var r = view.getBoundingClientRect();
+        if (pinchDist > 0) zoomAt(d / pinchDist, mid.x - r.left, mid.y - r.top);
+        if (pinchMid) {
+          ui.mapX += mid.x - pinchMid.x;
+          ui.mapY += mid.y - pinchMid.y;
+          paint();
+        }
+        pinchDist = d; pinchMid = mid;
+        return;
+      }
       if (!dragging) return;
       ui.mapX = bx + (e.clientX - sx);
       ui.mapY = by + (e.clientY - sy);
-      stage.style.transform = 'translate(' + ui.mapX + 'px,' + ui.mapY + 'px) scale(' + (ui.mapScale || 1) + ')';
+      paint();
     });
-    view.addEventListener('pointerup', function () { dragging = false; });
-    view.addEventListener('pointercancel', function () { dragging = false; });
+
+    function up(e) {
+      pointers.delete(e.pointerId);
+      if (pointers.size < 2) { pinchDist = 0; pinchMid = null; }
+      if (pointers.size === 0) dragging = false;
+      else if (pointers.size === 1) {
+        var p = [...pointers.values()][0];
+        dragging = true; sx = p.x; sy = p.y; bx = ui.mapX; by = ui.mapY;
+      }
+    }
+    view.addEventListener('pointerup', up);
+    view.addEventListener('pointercancel', up);
+    view.addEventListener('pointerleave', up);
   }
 
   /* ------------------------------------------------------------------ 渲染 */
@@ -2930,7 +2998,7 @@ CLASS_ICONS["剑客"] = 'data:image/webp;base64,UklGRuwMAABXRUJQVlA4TN8MAAAvwoAw
       else html += step3();
     }
     html += '</main>';
-    html += '<footer><p>离线版 v73 · 全部计算在本机完成 · 不需要连接任何服务器</p>' +
+    html += '<footer><p>离线版 v75 · 全部计算在本机完成 · 不需要连接任何服务器</p>' +
       '<p>数据：角色成长率与职业修正 · 仅适用于随机成长模式</p></footer>';
     app.innerHTML = html;
     var nextScroll = app.querySelector('.forecast-scroll');
@@ -3329,7 +3397,7 @@ CLASS_ICONS["剑客"] = 'data:image/webp;base64,UklGRuwMAABXRUJQVlA4TN8MAAAvwoAw
   // 只在 https 下注册离线缓存（GitHub Pages 等静态托管）；本地文件自动跳过。
   if ('serviceWorker' in navigator && location.protocol === 'https:') {
     window.addEventListener('load', function () {
-      navigator.serviceWorker.register('./sw.js').catch(function () { /* 单文件部署时没有 sw.js，忽略 */ });
+      navigator.serviceWorker.register('./sw.js?v=75').catch(function () { /* 单文件部署时没有 sw.js，忽略 */ });
     });
   }
 </script>
