@@ -650,6 +650,21 @@ tr.done td { opacity: .55; }
 .fold-btn { margin-left: 8px; border: 0; background: none; color: var(--navy); font-size: 14px; cursor: pointer; padding: 0 4px; }
 .route-title span { display: inline-flex; align-items: center; gap: 4px; }
 
+/* 角色支援表：可横向滚动、冻结第一列、加宽数值列 */
+.sup-scroll { overflow-x: auto; }
+.sup-table { width: max-content; min-width: 100%; }
+.sup-table th:first-child, .sup-table td:first-child {
+  position: sticky; left: 0; z-index: 2; background: var(--surface);
+  box-shadow: 2px 0 0 rgba(27, 47, 74, .08);
+}
+.sup-table thead th:first-child { background: var(--paper-2); z-index: 4; }
+.sup-table td.stat, .sup-table th:not(:first-child) { min-width: 58px; }
+
+/* 已录入角色：两列路线按钮 */
+.roster-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.roster-chip { display: flex; align-items: center; gap: 8px; justify-content: flex-start; }
+.roster-chip img { width: 28px; height: 28px; border-radius: 7px; object-fit: cover; }
+
 </style>
 </head>
 <body>
@@ -1340,7 +1355,7 @@ window.FEGAssets = {"portraits":{"PID_カイ":"data:image/webp;base64,UklGRnwTAA
       '<header class="topbar"><div class="brand">' +
       '<svg viewBox="0 0 32 40" fill="currentColor" aria-hidden="true"><path d="M16 3C13 14 10 17 2 20c8 3 11 6 14 17 3-11 6-14 14-17C22 17 19 14 16 3Z"/></svg>' +
       '<div><h1>成长种子</h1><p>万缕千丝 · 离线凹点助手</p></div>' +
-      '<span class="spacer"></span><span class="offline-badge">v77 · 离线</span>' +
+      '<span class="spacer"></span><span class="offline-badge">v78 · 离线</span>' +
       '</div>' + tabs + '</header>';
   }
 
@@ -2196,8 +2211,10 @@ window.FEGAssets = {"portraits":{"PID_カイ":"data:image/webp;base64,UklGRnwTAA
     if (!PACK.routes.some(function (x) { return x.id === rrId; })) rrId = PACK.routes[0].id;
     var tabs = PACK.routes.map(function (r) {
       var n = rlist.filter(function (x) { return (x.state.route || 'kai') === r.id; }).length;
-      return '<button type="button" class="route-chip' + (r.id === rrId ? ' on' : '') + '" data-roster-route="' + esc(r.id) + '">' +
-        esc(r.name) + ' · ' + n + '人</button>';
+      var rp = routePersonId(r);
+      return '<button type="button" class="route-chip roster-chip' + (r.id === rrId ? ' on' : '') + '" data-roster-route="' + esc(r.id) + '">' +
+        (rp ? '<img src="' + portraitOf(rp) + '" alt="">' : '') +
+        '<span>' + esc(r.name) + ' · ' + n + '人</span></button>';
     }).join('');
     var current = rlist.filter(function (x) { return (x.state.route || 'kai') === rrId; });
     var rosterRows = current.map(function (item) {
@@ -2213,7 +2230,7 @@ window.FEGAssets = {"portraits":{"PID_カイ":"data:image/webp;base64,UklGRnwTAA
     return '' +
       '<section class="card">' +
       '<div class="card-head"><h2>已录入角色</h2><span class="hint">' + rlist.length + ' 人 · 每条路线每个角色只保留一条</span></div>' +
-      '<div class="route-switch">' + tabs + '</div>' +
+      '<div class="route-switch roster-tabs">' + tabs + '</div>' +
       (current.length ? rosterRows : '<p class="hint">这条路线还没有登记角色。</p>') +
       '<p class="hint" style="margin-top:8px">同名角色再次登记会覆盖旧记录；这里可以删除不需要的角色。</p>' +
       '</section>' +
@@ -3015,7 +3032,7 @@ CLASS_ICONS["剑客"] = 'data:image/webp;base64,UklGRuwMAABXRUJQVlA4TN8MAAAvwoAw
       else html += step3();
     }
     html += '</main>';
-    html += '<footer><p>离线版 v77 · 全部计算在本机完成 · 不需要连接任何服务器</p>' +
+    html += '<footer><p>离线版 v78 · 全部计算在本机完成 · 不需要连接任何服务器</p>' +
       '<p>数据：角色成长率与职业修正 · 仅适用于随机成长模式</p></footer>';
     app.innerHTML = html;
     var nextScroll = app.querySelector('.forecast-scroll');
