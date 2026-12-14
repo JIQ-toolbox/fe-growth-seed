@@ -689,6 +689,15 @@ tr.done td { opacity: .55; }
 .farm-note { color: var(--muted); font-size: 11px; font-weight: 400; margin-top: 4px; line-height: 1.5; }
 .farm-scroll { margin-top: 6px; }
 
+/* 冻结列：表头与单元格都要不透明，层级高于滚动内容 */
+.sup-table thead th { position: sticky; top: 0; background: var(--paper-2); z-index: 3; }
+.sup-table th:first-child, .sup-table td:first-child { background: var(--surface); z-index: 4; }
+.sup-table thead th:first-child { background: var(--paper-2); z-index: 6; }
+.sup-table td { background: var(--surface); }
+
+/* 熟练度刷点：不冻结左列，整表左右移动 */
+.farm-table th:first-child, .farm-table td:first-child { position: static; box-shadow: none; z-index: auto; }
+
 </style>
 </head>
 <body>
@@ -1379,7 +1388,7 @@ window.FEGAssets = {"portraits":{"PID_カイ":"data:image/webp;base64,UklGRnwTAA
       '<header class="topbar"><div class="brand">' +
       '<svg viewBox="0 0 32 40" fill="currentColor" aria-hidden="true"><path d="M16 3C13 14 10 17 2 20c8 3 11 6 14 17 3-11 6-14 14-17C22 17 19 14 16 3Z"/></svg>' +
       '<div><h1>成长种子</h1><p>万缕千丝 · 离线凹点助手</p></div>' +
-      '<span class="spacer"></span><span class="offline-badge">v84 · 离线</span>' +
+      '<span class="spacer"></span><span class="offline-badge">v85 · 离线</span>' +
       '</div>' + tabs + '</header>';
   }
 
@@ -3098,7 +3107,7 @@ CLASS_ICONS["剑客"] = 'data:image/webp;base64,UklGRuwMAABXRUJQVlA4TN8MAAAvwoAw
       else html += step3();
     }
     html += '</main>';
-    html += '<footer><p>离线版 v84 · 全部计算在本机完成 · 不需要连接任何服务器</p>' +
+    html += '<footer><p>离线版 v85 · 全部计算在本机完成 · 不需要连接任何服务器</p>' +
       '<p>数据：角色成长率与职业修正 · 仅适用于随机成长模式</p></footer>';
     app.innerHTML = html;
     var nextScroll = app.querySelector('.forecast-scroll');
