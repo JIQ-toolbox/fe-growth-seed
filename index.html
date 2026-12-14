@@ -681,6 +681,14 @@ tr.done td { opacity: .55; }
 .sup-left { position: relative; width: 100%; }
 .sup-menu { top: calc(100% + 4px); left: 0; right: 0; }
 
+.sub-switch { display: flex; gap: 8px; margin: 0 0 10px; }
+.sub-chip { flex: 1; padding: 9px 12px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); color: var(--navy); font-size: 13px; }
+.sub-chip.on { background: var(--navy); color: #fff; border-color: var(--navy); }
+.farm-table td { vertical-align: top; }
+.farm-name { min-width: 150px; font-weight: 600; }
+.farm-note { color: var(--muted); font-size: 11px; font-weight: 400; margin-top: 4px; line-height: 1.5; }
+.farm-scroll { margin-top: 6px; }
+
 </style>
 </head>
 <body>
@@ -1371,7 +1379,7 @@ window.FEGAssets = {"portraits":{"PID_カイ":"data:image/webp;base64,UklGRnwTAA
       '<header class="topbar"><div class="brand">' +
       '<svg viewBox="0 0 32 40" fill="currentColor" aria-hidden="true"><path d="M16 3C13 14 10 17 2 20c8 3 11 6 14 17 3-11 6-14 14-17C22 17 19 14 16 3Z"/></svg>' +
       '<div><h1>成长种子</h1><p>万缕千丝 · 离线凹点助手</p></div>' +
-      '<span class="spacer"></span><span class="offline-badge">v82 · 离线</span>' +
+      '<span class="spacer"></span><span class="offline-badge">v84 · 离线</span>' +
       '</div>' + tabs + '</header>';
   }
 
@@ -2854,14 +2862,34 @@ CLASS_ICONS["剑客"] = 'data:image/webp;base64,UklGRuwMAABXRUJQVlA4TN8MAAAvwoAw
     try { localStorage.setItem('fegs.mapmarks.v1', JSON.stringify(list)); } catch (e) { /* ignore */ }
   }
 
+  var FARM_TABLES = [["快刷迷宫","这些迷宫有重装敌人，距离入口近，「快刷」效率很高",[["禁忌之森（Lv15）","盗贼 士兵","攻24、速5、防守28、魔防2",""],["哈因堡垒（Lv18）","盗贼 士兵","攻26、速10、防守30、魔防2",""],["沙影堡垒（Lv23）","巨人","攻28、速0、防守31-32、魔防8",""],["巨人足迹堡垒（Lv35）","盗贼 巨型重甲兵","攻43、速11、防守>=52、魔防3",""],["","盗贼 狙击手","攻35、速26-27、防守19、魔防12",""],["","盗贼 游侠","攻35、速36-37、防守16、魔防14",""]]],["慢刷迷宫","这些迷宫有单一类型敌人，但防守低，适合「慢刷」",[["尼古利亚矿山（Lv5）","盗贼 猎兵","攻17、速12、防守6、魔防3",""],["崩塌堡垒（Lv6）","盗贼 猎兵","攻15、速12、防守6、魔防2",""],["异教徒洞窟（Lv7）","沙之主","攻14、速6、防守5、魔防2",""],["迦连堡垒残迹（Lv8）","盗贼 猎兵","攻18、速12或13、防守6、魔防2",""],["鲁贝斯之森（Lv9）","盗贼 猎兵","攻18、速14、防守7、魔防4",""],["柯罗伊欧斯堡垒（Lv13）","盗贼 诅咒师","攻29、速8、防守4、魔防12",""],["百穴岩窟（Lv14）","泰塔尼斯","攻19、速16-17、防守13、魔防5","建议刷直行后右转再左转遇到的怪"],["柯拉斯矿山（Lv16）","盗贼 猎兵","攻26、速18、防守10、魔防7",""],["魔兽通过的痕迹（Lv20）","竖纹狼","攻26、速18、防守8、魔防5",""],["瀑布内测洞窟（Lv22）","泰塔尼斯 小型","攻27、速22、防守18、魔防5",""],["库加大森林带（Lv23）","竖纹狼","攻28、速19-20、防守9、魔防6",""],["阿帝堤洞窟（Lv28）","沙虫","攻26、速18、防守19、魔防22","进入洞窟后往左走，有3个沙虫，引到中间后打死两个后撤退"],["涅梅亚大洞窟（Lv30）","竖纹狼","攻31、速23、防守11、魔防9",""]]]];
   var MAP_SCALE_DEFAULT = 4;
-  var MAP_SCALE_MAX = 6;
+  var MAP_SCALE_MIN = 2;
+  var MAP_SCALE_MAX = 10;
 
   function stepMap() {
+    var view = ui.mapView || 'world';
+    var sw = '<div class="sub-switch">' +
+      '<button type="button" class="sub-chip' + (view === 'world' ? ' on' : '') + '" data-map-view="world">世界地图</button>' +
+      '<button type="button" class="sub-chip' + (view === 'farm' ? ' on' : '') + '" data-map-view="farm">熟练度刷点</button>' +
+      '</div>';
+    if (view === 'farm') {
+      var cards = FARM_TABLES.map(function (t) {
+        var rows = t[2].map(function (r) {
+          return '<tr><td class="farm-name">' + esc(r[0]) + (r[3] ? '<div class="farm-note">' + esc(r[3]) + '</div>' : '') + '</td>' +
+            '<td>' + esc(r[1]) + '</td><td>' + esc(r[2]) + '</td></tr>';
+        }).join('');
+        return '<section class="card"><div class="card-head"><h2>' + esc(t[0]) + '</h2></div>' +
+          '<p class="hint">' + esc(t[1]) + '</p>' +
+          '<div class="table-scroll farm-scroll"><table class="extra sup-table farm-table"><thead><tr><th>迷宫</th><th>敌人</th><th>数值</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
+          '</section>';
+      }).join('');
+      return sw + cards;
+    }
     var scale = ui.mapScale || MAP_SCALE_DEFAULT;
     var tx = ui.mapX || 0, ty = ui.mapY || 0;
     return '' +
-      '<section class="card">' +
+      sw + '<section class="card">' +
       '<div class="card-head"><h2>世界地图</h2><span class="hint">拖动平移 · 滚轮/双指缩放（以指针为中心）</span></div>' +
       '<div class="map-tools">' +
       '<button class="ghost" type="button" id="mapZoomOut">－</button>' +
@@ -2921,6 +2949,14 @@ CLASS_ICONS["剑客"] = 'data:image/webp;base64,UklGRuwMAABXRUJQVlA4TN8MAAAvwoAw
   }
 
   function bindMap(app) {
+    app.querySelectorAll('[data-map-view]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        var v = b.getAttribute('data-map-view');
+        if ((ui.mapView || 'world') === v) return;
+        ui.mapView = v;
+        render();
+      });
+    });
     var img = app.querySelector('#mapStage img');
     if (img) img.addEventListener('error', function () {
       var box = document.getElementById('mapError');
@@ -2941,12 +2977,20 @@ CLASS_ICONS["剑客"] = 'data:image/webp;base64,UklGRuwMAABXRUJQVlA4TN8MAAAvwoAw
 
     function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
     function paint() {
+      var vw = view.clientWidth, vh = view.clientHeight;
+      var w = vw, h = vh;
+      if (img && img.naturalWidth) h = vw * img.naturalHeight / img.naturalWidth;
+      var W = w * ui.mapScale, H = h * ui.mapScale;
+      if (W >= vw) ui.mapX = Math.min(0, Math.max(vw - W, ui.mapX));
+      else ui.mapX = (vw - W) / 2;
+      if (H >= vh) ui.mapY = Math.min(0, Math.max(vh - H, ui.mapY));
+      else ui.mapY = (vh - H) / 2;
       stage.style.transform = 'translate(' + ui.mapX + 'px,' + ui.mapY + 'px) scale(' + ui.mapScale + ')';
       if (label) label.textContent = Math.round(ui.mapScale * 100) + '%';
     }
     function zoomAt(factor, px, py) {
       var old = ui.mapScale;
-      var next = clamp(old * factor, 1, MAP_SCALE_MAX);
+      var next = clamp(old * factor, MAP_SCALE_MIN, MAP_SCALE_MAX);
       if (next === old) return;
       var k = next / old;
       ui.mapX = px - (px - ui.mapX) * k;
@@ -3054,7 +3098,7 @@ CLASS_ICONS["剑客"] = 'data:image/webp;base64,UklGRuwMAABXRUJQVlA4TN8MAAAvwoAw
       else html += step3();
     }
     html += '</main>';
-    html += '<footer><p>离线版 v82 · 全部计算在本机完成 · 不需要连接任何服务器</p>' +
+    html += '<footer><p>离线版 v84 · 全部计算在本机完成 · 不需要连接任何服务器</p>' +
       '<p>数据：角色成长率与职业修正 · 仅适用于随机成长模式</p></footer>';
     app.innerHTML = html;
     var nextScroll = app.querySelector('.forecast-scroll');
